@@ -947,6 +947,25 @@ model, live mode, open gloved hand → "B 90 %"** (F 9 %), "hand in 70 % of the 
 one look: not an accuracy measurement. "Hand in 70 %" with the hand held in view suggests the
 frame rate is low enough to leave gaps (see the 9.5 fps note above).
 
+**GitHub, 2026-11-20 14:30-14:36 (JP: "Yes, push", then "can you make in the github a releases
+tab to put the apk after"):**
+- Branch `android-app` pushed to `Khylerr/THESIS` (PR #1 now has 5 commits): `97010838` models +
+  Inference screen, `d7ebf777` hardware files. The first `git push` failed with **HTTP 408** (the
+  hardware commit is a 78.5 MB pack and the connection was ~160 kB/s). What worked: push the
+  small commit alone (`git push origin 97010838:refs/heads/android-app`), then
+  `git -c http.postBuffer=209715200 -c http.lowSpeedLimit=0 -c http.lowSpeedTime=999999 push origin android-app`
+  (took 4 min).
+- **Release created:** https://github.com/Khylerr/THESIS/releases/tag/app-2026-11-20 , tag
+  `app-2026-11-20` on `d7ebf777`, marked **pre-release**, asset `AISL-A_app_2026-11-20.apk`
+  (59 343 843 bytes, sha256 `ddc1b56f…333ab5c1`, debug build with the calibration fix; the same
+  file as `D:\College\Thesis\AISL-A_app_2026-11-20.apk`). The repo is **public**, so the APK
+  and the model weights are downloadable by anyone.
+- Next APK: build (`:app:assembleDebug`), copy to `D:\College\Thesis\AISL-A_app_<date>.apk`, then
+  `gh release create app-<date> "<apk path>" --repo Khylerr/THESIS --target <full commit sha> --title "..." --notes-file <file> --prerelease`
+  (`--target` needs the **full** 40-character sha or a branch name; a short sha gives
+  "target_commitish is invalid"). To replace the file of an existing release:
+  `gh release upload app-2026-11-20 "<apk path>" --repo Khylerr/THESIS --clobber`.
+
 ### 14.4 Open points / what to ask Andrei
 
 1. **Send the training notebook/script.** Needed to confirm: conv `padding` (inferred 1),
@@ -1091,8 +1110,8 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
   says "connected · not used" for the vision model. Fixed a real bug JP hit: calibration on the
   Inference screen always stopped because the glove pauses ~0.7 s on `CAL` (§14.3). After the
   fix: full multimodal run on the A56, open hand → "B 90 %". Tests now `:core:test` 17/17,
-  `:app:testDebugUnitTest` 10/10. JP: "commit all of it" → committed on `android-app` (not
-  pushed).
+  `:app:testDebugUnitTest` 10/10. JP: "commit all of it" → committed on `android-app`, then pushed
+  on his OK; GitHub pre-release `app-2026-11-20` with the APK created at his request (§14.3).
 - 2026-11-20 — Phone take CSV locations: phone `Android/data/com.aisla.app/files/data/<signer>/`
   (normalized: `files/data_norm/`); on PC `MediaPipe/data_phone_nothing/S01/` (glove worn),
   `MediaPipe/data_phone/S01/` (tablet, no glove), desktop `MediaPipe/data/S01/`.
