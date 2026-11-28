@@ -1,2 +1,4 @@
 __pycache__/
 .venv-torch/
+# T5 source weights (231 MB safetensors, > GitHub's 100 MB limit); re-extract from the Drive zip
+t5_src/
