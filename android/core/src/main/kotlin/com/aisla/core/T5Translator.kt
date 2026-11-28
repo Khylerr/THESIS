@@ -9,13 +9,21 @@ import java.nio.LongBuffer
  * FSL gloss -> English sentence with the team's fine-tuned T5-small, int8 ONNX
  * (models/t5_onnx/encoder_int8.onnx + decoder_int8.onnx, made by models/export_t5_onnx.py).
  *
+ * The input is [PREFIX] + gloss, exactly like the training notebook (TestT5Small.ipynb):
+ * the model was fine-tuned with that prefix and gets 4 of the 20 training glosses wrong
+ * without it ("Father Father is going to work now.", THANK YOU loops).
+ *
  * Greedy decoding, same loop as the Python check: encode once, then each step runs the whole
  * decoder on the tokens so far (the export has no KV cache) and takes the arg-max token, until
  * </s> or [maxNewTokens].
  *
- * [stopAtSentenceEnd]: the model was trained on one sentence per gloss but sometimes keeps going
- * ("THANK YOU" -> "Thank you. Thank you for Thank you. ..."). When true, generation also stops
- * after the first token that ends in '.', '?' or '!'. Off = exactly the Python output.
+ * [stopAtSentenceEnd]: safety net, default off. The model was trained on one sentence per gloss;
+ * when true, generation also stops after the first token that ends in '.', '?' or '!'.
+ * Off = exactly the Python output. (It was needed while the prefix was missing.)
+ *
+ * The notebook decodes with beam search (num_beams=4). Greedy gives the same sentence on all 20
+ * training glosses and the 6 held-out glosses we checked (models/t5_onnx_check.txt), and is ~4x
+ * cheaper, so the app uses greedy.
  *
  * Works with both onnxruntime artifacts (same API): `onnxruntime-android` in the app,
  * `onnxruntime` (desktop JVM) in the :core unit tests.
@@ -30,7 +38,12 @@ class T5Translator(
     companion object {
         const val DECODER_START = 0       // config.json decoder_start_token_id (= <pad>)
         const val MAX_NEW_TOKENS = 32
+        /** Training notebook, cell 2: `prefix = "translate gloss to English: "`. */
+        const val PREFIX = "translate gloss to English: "
     }
+
+    /** Number of input tokens the prefix takes (the gloss's own tokens come after them). */
+    val prefixTokens: Int = tokenizer.encode(PREFIX).size - 1
 
     class Result(
         val text: String,
@@ -53,10 +66,10 @@ class T5Translator(
 
     fun translate(
         gloss: String,
-        stopAtSentenceEnd: Boolean = true,
+        stopAtSentenceEnd: Boolean = false,
         maxNewTokens: Int = MAX_NEW_TOKENS,
     ): Result {
-        val ids = tokenizer.encode(gloss)
+        val ids = tokenizer.encode(PREFIX + gloss)
         val shape = longArrayOf(1, ids.size.toLong())
         val t0 = System.nanoTime()
         OnnxTensor.createTensor(env, LongBuffer.wrap(LongArray(ids.size) { ids[it].toLong() }), shape).use { inIds ->

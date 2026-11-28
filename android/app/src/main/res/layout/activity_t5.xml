@@ -89,6 +89,21 @@
             android:textColorHint="@color/inf_idle"
             android:textSize="18sp" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Tap words to build the gloss (or type it)"
+            android:textColor="@color/inf_text2"
+            android:textSize="12sp" />
+
+        <!-- word pad: the notebook's 30 words, grouped; filled in T5Activity.buildWordPad -->
+        <com.aisla.app.WordFlowLayout
+            android:id="@+id/t5Words"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -112,6 +127,20 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/t5Backspace"
+                android:layout_width="56dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/inf_card_click"
+                android:clickable="true"
+                android:contentDescription="Remove the last word"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="⌫"
+                android:textColor="@color/inf_text"
+                android:textSize="20sp" />
+
+            <TextView
                 android:id="@+id/t5Clear"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
@@ -120,29 +149,12 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:paddingStart="18dp"
-                android:paddingEnd="18dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:text="Clear"
                 android:textColor="@color/inf_text"
                 android:textSize="15sp" />
         </LinearLayout>
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/t5StopSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:checked="true"
-            android:text="Stop at the first sentence end"
-            android:textColor="@color/inf_text"
-            android:textSize="14sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Off = the model's raw output (same as Python). Some glosses, like THANK YOU, loop without it."
-            android:textColor="@color/inf_text2"
-            android:textSize="12sp" />
     </LinearLayout>
 
     <!-- result -->
@@ -206,7 +218,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:letterSpacing="0.08"
-            android:text="TRAINING GLOSSES · TAP TO TRY"
+            android:text="GLOSSES · TAP TO TRY"
             android:textColor="@color/inf_text2"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -222,7 +234,7 @@
             android:gravity="center"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:text="Run all 20"
+            android:text="Run all"
             android:textColor="@color/inf_accent"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -243,5 +255,31 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical" />
+
+    <!-- settings -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/inf_card"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/t5StopSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="false"
+            android:text="Safety stop at the first sentence end"
+            android:textColor="@color/inf_text"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Off = exactly the model's output (same as Python and the notebook). Words the notebook doesn't know are rejected, like in its validation step."
+            android:textColor="@color/inf_text2"
+            android:textSize="12sp" />
+    </LinearLayout>
 </LinearLayout>
 </ScrollView>

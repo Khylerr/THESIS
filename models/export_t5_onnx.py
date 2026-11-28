@@ -26,6 +26,9 @@ from transformers import AutoTokenizer, T5ForConditionalGeneration
 src, out, csv_path = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(out, exist_ok=True)
 MAX_NEW = 32
+# The training notebook (TestT5Small.ipynb) prepends this to every gloss, in training and when
+# translating. Leaving it out costs 4 of the 20 training glosses ("Father Father ...").
+PREFIX = "translate gloss to English: "
 
 tok = AutoTokenizer.from_pretrained(src)
 model = T5ForConditionalGeneration.from_pretrained(src, dtype=torch.float32).eval()
@@ -91,7 +94,7 @@ dec_s = ort.InferenceSession(f"{out}/decoder_int8.onnx", providers=["CPUExecutio
 
 
 def onnx_greedy(text):
-    e = tok(text, return_tensors="np")
+    e = tok(PREFIX + text, return_tensors="np")
     ii, am = e.input_ids.astype(np.int64), e.attention_mask.astype(np.int64)
     h = enc_s.run(None, {"input_ids": ii, "attention_mask": am})[0]
     seq = [model.config.decoder_start_token_id]
@@ -106,7 +109,7 @@ def onnx_greedy(text):
 
 
 def torch_greedy(text):
-    e = tok(text, return_tensors="pt")
+    e = tok(PREFIX + text, return_tensors="pt")
     with torch.no_grad():
         o = model.generate(**e, max_new_tokens=MAX_NEW, num_beams=1, do_sample=False)
     return tok.decode(o[0], skip_special_tokens=True)
