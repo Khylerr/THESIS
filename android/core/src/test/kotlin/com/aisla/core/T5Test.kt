@@ -85,6 +85,23 @@ class T5Test {
         assertEquals(5, m!!.prefixTokens)
     }
 
+    /** The sign -> word stand-in (SignGloss): each example gloss gives the sentence JP will demo. */
+    @Test fun signGlossExamplesTranslate() {
+        val m = tr; assumeTrue(m != null)
+        val expected = mapOf(
+            "HELLO" to "Hello.",
+            "HELLO HOW YOU" to "Hello, how are you?",
+            "ME HAPPY" to "I am happy.",
+            "YOU HAPPY" to "You are happy.",
+            "ME GO HOME" to "I am going home.",
+            "ME HAPPY GO HOME" to "I am happy and going home.",
+        )
+        for ((signs, gloss) in SignGloss.EXAMPLES) {
+            assertEquals(gloss, signs.joinToString(" ") { SignGloss.word(it)!! })
+            assertEquals(gloss, expected[gloss], m!!.translate(gloss).text)
+        }
+    }
+
     /**
      * The notebook's held-out glosses (cell 8). The v2 model (trained on models/t5_data, where these
      * 5 are in the TEST file, never trained on) gets all of them; the notebook's model got 3/5.
