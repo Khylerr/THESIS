@@ -36,6 +36,12 @@ Recorder screen → **Test a trained model →**. Pick a model on the top card:
   (closest to how the training takes were recorded).
 - The models know 7 signs (B, E, F, L, R, U, i-love-you) and have no "nothing" class, so they
   always answer; under 60 % the screen says "Not sure".
+- **Signs → sentence** (captions over the top of the picture, `SentenceStrip`): every sure
+  **4 s take** adds the sign's stand-in word (`core/.../SignGloss.kt`: i-love-you HELLO, U YOU,
+  E ME, B HOW, R HAPPY, F GO, L HOME) and the T5 turns the words into a sentence, e.g.
+  E, R, F, L → `ME HAPPY GO HOME` → "I am happy and going home." Not-sure takes and Live mode
+  add nothing. ⌫ removes the last word, Clear starts over, tapping "Signs → sentence ⓘ" shows
+  the mapping. Tests: `SentenceStripTest` (app), `T5Test.signGlossExamplesTranslate` (core).
 - A model is a file `shared/models/<id>.aislm`, made from a PyTorch checkpoint by
   `models/export_models.py` (see `models/README.md`). The app lists every `.aislm` it was built
   with; adding one needs no app code.

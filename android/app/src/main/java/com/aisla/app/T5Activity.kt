@@ -185,11 +185,9 @@ class T5Activity : AppCompatActivity() {
         exec.execute {
             val t0 = System.nanoTime()
             val msg = try {
-                val tok = assets.open("t5_vocab.txt").bufferedReader(Charsets.UTF_8).use { T5Tokenizer.load(it) }
-                val enc = assets.open("encoder_int8.onnx").use { it.readBytes() }
-                val dec = assets.open("decoder_int8.onnx").use { it.readBytes() }
-                translator = T5Translator(tok, enc, dec)
-                val mb = (enc.size + dec.size) / 1e6
+                val loaded = T5Assets.load(this)
+                translator = loaded.translator
+                val mb = loaded.modelBytes / 1e6
                 null to String.format(Locale.US, "T5-small v2 · int8 ONNX · %.0f MB · loaded in %.1f s", mb, (System.nanoTime() - t0) / 1e9)
             } catch (e: Throwable) {
                 "Could not load the T5 model: ${e.javaClass.simpleName}: ${e.message}" to "T5-small · not loaded"

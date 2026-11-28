@@ -44,6 +44,19 @@
             android:textColor="@color/inf_text"
             android:textSize="20sp"
             android:textStyle="bold" />
+
+        <!-- tests PT-06 / PT-07: per-frame and per-result timing log (TestLog.kt), files/testlog/ -->
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchTestLog"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:contentDescription="Timing log for tests"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp"
+            android:saveEnabled="false"
+            android:text="Timing log"
+            android:textColor="@color/inf_text2"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <!-- model picker -->
@@ -215,6 +228,9 @@
             android:textColor="#FFFFFF"
             android:textSize="20sp"
             android:textStyle="bold" />
+
+        <!-- signs -> sentence, as captions over the picture (SentenceStrip) -->
+        <include layout="@layout/inf_sentence_strip" />
 
         <TextView
             android:id="@+id/btnFlip"

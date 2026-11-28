@@ -58,6 +58,9 @@ class GloveBle(private val context: Context, val deviceName: String = DEVICE_NAM
         private set
     @Volatile var nDropped = 0
         private set
+    /** Good DATA packets received since the app started (for the timing log's loss rate). */
+    @Volatile var nPackets = 0L
+        private set
     /** +1 on every (re)connect: a flex calibration from an earlier connection no longer applies. */
     @Volatile var connectionId = 0
         private set
@@ -260,6 +263,7 @@ class GloveBle(private val context: Context, val deviceName: String = DEVICE_NAM
             if (gap < 1000) nDropped += gap
         }
         lastSeq = pkt.seq
+        nPackets++
         val offset = clock.update(pkt.tDevSec, tArr)
         val s = GloveSample(pkt.tDevSec + offset, pkt.values, tArr, pkt.seq, pkt.flags)
         synchronized(lock) {

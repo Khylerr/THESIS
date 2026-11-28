@@ -26,6 +26,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.aisla.core.FlexCalibration
@@ -40,6 +41,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONObject
 
 /**
  * Inference screen: pick one of the trained sign models (assets/<id>.aislm) and test it.
@@ -102,7 +104,11 @@ class InferenceActivity : AppCompatActivity() {
     internal class Outcome(
         val window: SignWindow.Window, val pred: SignModel.Prediction?, val ms: Double,
         val model: SignModel, val usedCam: Boolean, val usedGlove: Boolean, val fromTake: Boolean,
+        val timing: TestLog.InferTiming? = null,   // timing points for the test log (PT-06)
     )
+
+    /** A result already on screen whose first draw the timing log is waiting for (main thread). */
+    private class PendingDraw(val log: TestLog, val n: Int, val out: Outcome, val shown: Boolean, val tUi: Double)
 
     // ---- views ----
     private lateinit var overlay: OverlayView
@@ -125,6 +131,15 @@ class InferenceActivity : AppCompatActivity() {
     private lateinit var modeLive: TextView
     private lateinit var modeTake: TextView
     private lateinit var btnAction: TextView
+    internal lateinit var sentence: SentenceStrip     // signs -> gloss -> T5 sentence
+    private lateinit var switchTestLog: SwitchCompat
+
+    // ---- timing log for tests PT-06 / PT-07 (TestLog.kt) ----
+    @Volatile private var testLog: TestLog? = null
+    private var predN = 0                         // main thread
+    private var pendingDraw: PendingDraw? = null  // main thread
+    private var lastStatusT = 0.0                 // main thread
+    private var drawListenerAdded = false         // main thread
 
     // ---- inputs ----
     private lateinit var glove: GloveBle
@@ -137,6 +152,7 @@ class InferenceActivity : AppCompatActivity() {
 
     private val lock = Any()
     private val frames = ArrayDeque<SignWindow.Frame>()       // guarded by lock
+    private val timings = ArrayDeque<TestLog.FrameTiming>()   // guarded by lock, same frames as [frames]
     private var imageW = 0                                    // guarded by lock
     private var imageH = 0                                    // guarded by lock
     private var lastHandT = -1e9                              // guarded by lock
@@ -205,6 +221,8 @@ class InferenceActivity : AppCompatActivity() {
         modeLive = findViewById(R.id.modeLive)
         modeTake = findViewById(R.id.modeTake)
         btnAction = findViewById(R.id.btnAction)
+        switchTestLog = findViewById(R.id.switchTestLog)
+        sentence = SentenceStrip(this, findViewById(R.id.sentenceCard))
         findViewById<View>(R.id.stage).clipToOutline = true
 
         glove = AppSession.glove(this)
@@ -230,13 +248,18 @@ class InferenceActivity : AppCompatActivity() {
         }
         btnFlip.setOnClickListener {
             camera.switchLens()
-            synchronized(lock) { frames.clear() }
+            synchronized(lock) {
+                frames.clear()
+                timings.clear()
+            }
+            testLog?.event("camera_flip", if (camera.lensFacing == androidx.camera.core.CameraSelector.LENS_FACING_FRONT) "front" else "back")
             restartWindow()
             if (mode == Mode.LIVE) clearResult()
         }
         modeLive.setOnClickListener { setMode(Mode.LIVE) }
         modeTake.setOnClickListener { setMode(Mode.TAKE) }
         btnAction.setOnClickListener { onAction() }
+        switchTestLog.setOnCheckedChangeListener { _, on -> if (on) startTestLog() else stopTestLog() }
 
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         mode = if (prefs.getString("mode", "") == Mode.TAKE.name) Mode.TAKE else Mode.LIVE
@@ -293,6 +316,7 @@ class InferenceActivity : AppCompatActivity() {
         modelSubtitle.text = "${m.subtitle} · ${m.classes.size} signs"
         modelCard.contentDescription = "Model: ${m.title}, ${m.subtitle}. Tap to change."
         bars.setClasses(m.classes)
+        testLog?.event("model", m.id)
         applyInputs()
         restartWindow()
         clearResult()
@@ -322,6 +346,7 @@ class InferenceActivity : AppCompatActivity() {
         if (m == mode || cal != null) return
         mode = m
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("mode", m.name).apply()
+        testLog?.event("mode", m.name.lowercase())
         paused = false
         showMode()
         restartWindow()
@@ -367,6 +392,7 @@ class InferenceActivity : AppCompatActivity() {
             camera.stop()
             synchronized(lock) {
                 frames.clear()
+                timings.clear()
                 lastHandT = -1e9
             }
         }
@@ -409,6 +435,7 @@ class InferenceActivity : AppCompatActivity() {
         super.onStart()
         started = true
         wasReady = false
+        testLog?.event("screen_visible")
         applyInputs()
         restartWindow()
         ui.removeCallbacks(ticker)
@@ -418,6 +445,7 @@ class InferenceActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         started = false
+        testLog?.event("screen_hidden", "app in background or screen off")
         ui.removeCallbacks(ticker)
         take = null
         cal = null
@@ -427,6 +455,8 @@ class InferenceActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         destroyed = true
+        stopTestLog()
+        sentence.close()
         ui.removeCallbacks(ticker)
         try {
             camera.executor.execute {
@@ -444,22 +474,29 @@ class InferenceActivity : AppCompatActivity() {
     private fun onFrame(frame: CameraPipeline.Frame) {
         val trk = tracker ?: return
         val tSec = frame.tFrameNs / 1e9
+        val tMp0 = SystemClock.elapsedRealtimeNanos()
         val hands = try {
             trk.process(frame.bitmap, tSec)
         } catch (e: Exception) {
             cameraError = "MediaPipe: ${e.message}"
             return
         }
+        val tDoneNs = SystemClock.elapsedRealtimeNanos()
         if (cameraError.isNotEmpty()) cameraError = ""   // a failed frame must not block for good
         val (g, _) = picker.pick(hands, tSec)
+        val ft = TestLog.FrameTiming(tSec, frame.tArriveNs / 1e9, tDoneNs / 1e9, frame.convertMs,
+            (tDoneNs - tMp0) / 1e6, g != null, frame.timestampFallback)
         synchronized(lock) {
             if (frames.isNotEmpty() && tSec <= frames.last().t) return   // keep time strictly increasing
             frames.addLast(SignWindow.Frame(tSec, g))
+            timings.addLast(ft)
             while (frames.first().t < tSec - KEEP_FRAMES_SEC) frames.removeFirst()
+            while (timings.first().t < tSec - KEEP_FRAMES_SEC) timings.removeFirst()
             imageW = frame.bitmap.width
             imageH = frame.bitmap.height
             if (g != null) lastHandT = tSec
         }
+        testLog?.frame(ft)
         val drawn = hands.map { Pair(it, it === g) }
         ui.post { if (started) overlay.setFrame(frame.bitmap, drawn) }
     }
@@ -521,6 +558,7 @@ class InferenceActivity : AppCompatActivity() {
         val inp = readInputs(m, now)
         showChips(inp)
         if (!inp.useCam) showGlovePanel(inp)
+        logStatus(m, now, inp)
 
         val ready = inp.blocking == null && cal == null
         if (ready && !wasReady) restartWindow()            // inputs just became usable: collect from now
@@ -579,7 +617,11 @@ class InferenceActivity : AppCompatActivity() {
                 ui.post { if (ep == epoch && started) showCollecting(frac) }
             } else {
                 val out = infer(m, tRec0, useCam, useGlove, flexCal, fromTake = false)
-                ui.post { if (ep == epoch && started && !paused) showOutcome(out) }
+                ui.post {
+                    val shown = ep == epoch && started && !paused
+                    if (shown) showOutcome(out)
+                    logOutcome(out, shown)
+                }
             }
         }
     }
@@ -627,11 +669,13 @@ class InferenceActivity : AppCompatActivity() {
                 submit {
                     val out = infer(m, tRec0, useCam, useGlove, flexCal, fromTake = true)
                     ui.post {
-                        if (ep == epoch && started) {
+                        val shown = ep == epoch && started
+                        if (shown) {
                             take = null
                             progress.visibility = View.INVISIBLE
                             showOutcome(out)
                         }
+                        logOutcome(out, shown)
                     }
                 }
             }
@@ -668,22 +712,145 @@ class InferenceActivity : AppCompatActivity() {
         val fr: List<SignWindow.Frame>
         var w = 1
         var h = 1
+        var newestFrame: TestLog.FrameTiming? = null
         if (useCam) {
             synchronized(lock) {
                 fr = frames.filter { it.t >= tRec0 - 0.1 && it.t <= tRec0 + SignWindow.DURATION_SEC + 0.1 }
                 w = maxOf(imageW, 1)
                 h = maxOf(imageH, 1)
+                val tLast = fr.lastOrNull()?.t
+                if (tLast != null) newestFrame = timings.lastOrNull { it.t == tLast }
             }
         } else {
             fr = SignWindow.gridFrames(tRec0)
         }
         val gl = if (useGlove) glove.window(tRec0 - 0.1, tRec0 + SignWindow.DURATION_SEC + 0.1) else emptyList()
+        val newestGlove = gl.maxByOrNull { it.t }
         val win = SignWindow.build(fr, gl, tRec0, w.toDouble(), h.toDouble(), flexCal)
         val noHand = m.camera == SignModel.Need.REQUIRED && win.handValidFrac == 0.0
         val noGlove = m.glove == SignModel.Need.REQUIRED && win.gloveValidFrac == 0.0
+        val tModel0 = SystemClock.elapsedRealtimeNanos()
         val pred = if (noHand || noGlove) null else m.predict(win.x)
-        val ms = (SystemClock.elapsedRealtimeNanos() - t0) / 1e6
-        return Outcome(win, pred, ms, m, useCam, useGlove, fromTake)
+        val t1 = SystemClock.elapsedRealtimeNanos()
+        val ms = (t1 - t0) / 1e6
+        val timing = TestLog.InferTiming(t0 / 1e9, tModel0 / 1e9, t1 / 1e9, newestFrame,
+            newestGlove?.t, newestGlove?.tArrival)
+        return Outcome(win, pred, ms, m, useCam, useGlove, fromTake, timing)
+    }
+
+    // ------------------------------------------------------------------ timing log (tests PT-06 / PT-07)
+    private fun startTestLog() {
+        if (testLog != null) return
+        val m = model
+        val pkg = try {
+            packageManager.getPackageInfo(packageName, 0)
+        } catch (e: Exception) {
+            null
+        }
+        val stored = AppSession.flexCal
+        val meta = linkedMapOf<String, Any?>(
+            "app_version_name" to pkg?.versionName,
+            "app_version_code" to pkg?.let { PackageInfoCompat.getLongVersionCode(it) },
+            "apk_installed_local" to pkg?.let {
+                java.time.Instant.ofEpochMilli(it.lastUpdateTime).atZone(java.time.ZoneId.systemDefault())
+                    .toLocalDateTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"))
+            },
+            "device_manufacturer" to Build.MANUFACTURER,
+            "device_model" to Build.MODEL,
+            "android_release" to Build.VERSION.RELEASE,
+            "android_sdk" to Build.VERSION.SDK_INT,
+            "mediapipe_version" to BuildConfig.MEDIAPIPE_VERSION,
+            "model_id" to m?.id,
+            "model_title" to m?.title,
+            "mode" to mode.name.lowercase(),
+            "live_period_ms" to LIVE_PERIOD_MS,
+            "camera_lens" to if (camera.lensFacing == androidx.camera.core.CameraSelector.LENS_FACING_FRONT) "front" else "back",
+            "camera_fps_range" to camera.fpsRange?.toString(),
+            "camera_timestamp_source" to camera.timestampSource,
+            "glove_state" to glove.state,
+            "glove_connected" to glove.connected,
+            "glove_mtu" to glove.mtu,
+            "glove_calibration" to glove.calibration,
+            "flex_calibration_time" to stored?.time,
+            "notes" to "render_ms ends at the first draw of the window after the result was set; the display " +
+                "shows it about 1-2 screen refreshes later (not measured). glove_delay_above_min_ms is the glove " +
+                "sample's delay above the smallest delay seen (clock mapping), not the absolute BLE latency: use " +
+                "ble_rtt_* / 2 for that.",
+        )
+        val log = try {
+            TestLog.start(this, meta)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Cannot start the timing log: ${e.message}", Toast.LENGTH_LONG).show()
+            switchTestLog.isChecked = false
+            return
+        }
+        testLog = log
+        predN = 0
+        lastStatusT = 0.0
+        if (glove.connected) log.putMetaLater("ble_rtt_start") { glove.measureRtt(30)?.let { JSONObject(it) } }
+        if (!drawListenerAdded) {
+            // the first draw after a result was put on screen = when it is rendered
+            window.decorView.viewTreeObserver.addOnDrawListener {
+                val p = pendingDraw ?: return@addOnDrawListener
+                pendingDraw = null
+                val tDrawn = GloveBle.nowSec()
+                ui.post { writePrediction(p, tDrawn) }   // not inside the draw pass
+            }
+            drawListenerAdded = true
+        }
+        switchTestLog.text = "Log 0"
+        Toast.makeText(this, "Timing log started: files/testlog/${log.dir.name}", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun stopTestLog() {
+        val log = testLog ?: return
+        testLog = null
+        pendingDraw?.let { writePrediction(it, null) }
+        pendingDraw = null
+        val end = if (glove.connected) mapOf<String, () -> Any?>("ble_rtt_end" to { glove.measureRtt(30)?.let { JSONObject(it) } })
+        else emptyMap()
+        log.close(end)
+        if (!destroyed) {
+            if (switchTestLog.isChecked) switchTestLog.isChecked = false
+            switchTestLog.text = "Timing log"
+            Toast.makeText(this, "Timing log saved ($predN results): Android/data/$packageName/files/testlog/${log.dir.name}",
+                Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Main thread: a result was put on screen (shown) or dropped because the window was stale. */
+    private fun logOutcome(o: Outcome, shown: Boolean) {
+        val log = testLog ?: return
+        if (o.timing == null) return
+        pendingDraw?.let { writePrediction(it, null) }   // replaced before it was drawn
+        pendingDraw = null
+        val p = PendingDraw(log, ++predN, o, shown, GloveBle.nowSec())
+        if (shown) pendingDraw = p else writePrediction(p, null)
+    }
+
+    private fun writePrediction(p: PendingDraw, tDrawn: Double?) {
+        val o = p.out
+        val ti = o.timing ?: return
+        val pred = o.pred
+        p.log.prediction(
+            p.n, if (o.fromTake) "take" else "live", o.model.id, o.usedCam, o.usedGlove, p.shown,
+            pred?.let { o.model.classes[it.top] } ?: "", pred?.let { it.probs[it.top] },
+            o.window.handValidFrac, o.window.gloveValidFrac, ti, p.tUi, tDrawn,
+        )
+    }
+
+    /** About once a second while the log runs: what the inputs are doing (PT-07). */
+    private fun logStatus(m: SignModel, now: Double, inp: Inputs) {
+        val log = testLog ?: return
+        if (now - lastStatusT < 1.0) return
+        lastStatusT = now
+        log.status(listOf(
+            m.id, mode.name.lowercase(), paused, inp.blocking == null && cal == null, inp.blocking ?: "",
+            inp.fps, inp.handVisible, glove.connected, inp.gloveLive, inp.gloveHz,
+            glove.nPackets, glove.nDropped, glove.nBad, glove.connectionId, inp.calValid,
+        ))
+        val label = "Log $predN"   // results logged so far
+        if (switchTestLog.text.toString() != label) switchTestLog.text = label
     }
 
     // ------------------------------------------------------------------ glove calibration (main thread)
@@ -740,8 +907,10 @@ class InferenceActivity : AppCompatActivity() {
                 glove.connectionId, glove.calibration,
             )
             Toast.makeText(this, "Glove calibrated", Toast.LENGTH_SHORT).show()
+            testLog?.event("calibration_done")
         } catch (e: IllegalArgumentException) {
             AppSession.flexCal = null
+            testLog?.event("calibration_failed", e.message ?: "")
             AlertDialog.Builder(this).setTitle("Calibration failed")
                 .setMessage(e.message).setPositiveButton("OK", null).show()
         }
@@ -786,10 +955,14 @@ class InferenceActivity : AppCompatActivity() {
                 epoch++
                 progress.visibility = View.INVISIBLE
             }
-            Btn.PAUSE -> paused = true
+            Btn.PAUSE -> {
+                paused = true
+                testLog?.event("pause")
+            }
             Btn.RESUME -> {
                 paused = false
                 lastLiveMs = 0L
+                testLog?.event("resume")
             }
             Btn.NONE, Btn.WAIT -> Unit
         }
@@ -865,6 +1038,7 @@ class InferenceActivity : AppCompatActivity() {
         }
         bars.setProbs(p.probs, top, sure && !lowHand && !lowGlove)
         resultDetail.text = detail.joinToString(" · ")
+        if (o.fromTake) sentence.onSign(o.model.classes[top], sure && !lowHand && !lowGlove)
     }
 
     private fun chip(v: TextView, colorRes: Int, title: String, status: String) {
