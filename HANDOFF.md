@@ -5,7 +5,7 @@
 > next. **Update it whenever you make progress** (status, decisions, changelog at the bottom).
 > Keep it short and factual; dates as YYYY-MM-DD.
 
-Last updated: 2026-11-20
+Last updated: 2026-11-27
 
 ---
 
@@ -243,6 +243,11 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
     - **Still open, AI:** add wire
       strain relief to V3; adjust V3 after the first trial print; regenerate V3 if the PCB
       changes after the fit check.
+11. **Glove feature engineering / spec v4 (proposal, §15, 2026-11-27):** JP/Andrei to review §15
+    and pick which derived glove features (up to +27 → 38 glove features) to adopt, plus
+    per-channel z-scoring, vision modality dropout, and optional dual-branch Conv1d fusion. Once
+    approved, implement in `MediaPipe/aisl_norm.py` + `Normalizer.kt` together, regenerate
+    `shared/golden/`, and verify `:core:test`.
 
 ## 7. Known issues / caveats
 
@@ -980,6 +985,72 @@ tab to put the apk after"):**
 4. Record a few takes of the 7 signs with the app and check the models on them (the Inference
    screen in "4 s take" mode, or offline: `_norm.csv` → `make_model_golden.py`-style script).
 
+## 15. Proposal: Glove feature engineering & modality balancing (2026-11-27)
+
+*(Status: **proposal only — not yet approved or implemented**. Logged per JP's request on
+2026-11-27 after noting: "In this current iteration, the mediapipe overwhelms the glove data. What
+feature engineering can we do to systematically make glove more represented in our dataset".)*
+
+### 15.1 Why MediaPipe overwhelms the glove in spec v3
+
+- **Channel imbalance (~5.6:1):** `MediaPipe/aisl_norm.py` (spec v3) outputs 79 columns:
+  `t` (1), `g_valid` (1), 63 MediaPipe coords (3 of which — `g_x0, g_y0, g_z0` — are always 0 →
+  **60 active**), `g_px, g_py` (2) = **62 active vision features** vs **11 glove features**
+  (`flex1..5`, `acc_x/y/z`, `gyro_x/y/z`, plus `glove_valid`).
+- **Early fusion + no scaling:** All 79 columns go into one `Conv1d(79 → 32, k=3)` with no
+  per-channel standardization (§14.2). Scales differ across sensors (`flex` ~0..1, `acc` ~±10 m/s²,
+  `gyro` ~±3 rad/s, landmarks ~±2).
+- **Modality laziness:** On clean, unobstructed static-letter takes (`B, E, F, L, R, U, i-love-you`),
+  MediaPipe alone solves classification easily, so training barely relies on the glove.
+- **Firmware IMU note (`hand_sign_glove_ble/hand_sign_glove_ble.ino`, `calibrateSensors()`):**
+  `accelOffsets` subtracts the full open-hand static vector (including gravity in that pose), so
+  recorded `acc_x/y/z` is *delta-acceleration + delta-gravity*, not raw gravity. Standard
+  `atan2(ay, az)` tilt angles are therefore not pure pitch/roll unless firmware stops zeroing
+  gravity on `acc`.
+
+### 15.2 Proposed spec v4 glove features (11 → 38 features, stdlib-only)
+
+Avoid duplicating columns or adding redundant linear combinations. Add **27 nonlinear, relational,
+and temporal features** computable deterministically from existing raw take CSVs (no re-recording
+needed) in both `MediaPipe/aisl_norm.py` and `android/core/.../Normalizer.kt`:
+
+1. **Finger-to-finger relational flex (+10):**
+   - Adjacent diffs (4): `f2 - f1`, `f3 - f2`, `f4 - f3`, `f5 - f4` (encodes finger-pair contrasts
+     like `L`, `U/R`, `i-love-you`).
+   - Thumb opposition (3): `f1 - f3`, `f1 - f4`, `f1 - f5` (`f2 - f1` already in adjacent).
+   - Hand-closure stats (3): `flex_mean`, `flex_std`, `flex_range = max(f1..f5) - min(f1..f5)`.
+2. **Flex temporal dynamics (+5):**
+   - First-order velocity: `dflex_k[t] = (flex_k[t] - flex_k[t-1]) * 30` (0 at `t = 0` or across
+     invalid gaps). Gives explicit transition speed beyond `Conv1d(k=3)`'s 100 ms window.
+3. **IMU kinematic & orientation (+12):**
+   - Rotation-invariant magnitudes (2): `acc_mag = sqrt(ax² + ay² + az²)`,
+     `gyro_mag = sqrt(gx² + gy² + gz²)`.
+   - Signal Magnitude Area (2): `acc_sma = |ax| + |ay| + |az|`, `gyro_sma = |gx| + |gy| + |gz|`.
+   - Unit acceleration direction (3): `acc_u{x,y,z} = acc_{x,y,z} / (acc_mag + 1e-6)`.
+   - Cumulative integrated gyro (3): `theta_{x,y,z}[t] = Σ gyro_{x,y,z}[τ] · (1/30)` over the 4 s
+     window (relative wrist roll/pitch/yaw trajectory; drift is small over 4 s).
+   - Jerk & angular acceleration magnitudes (2): `jerk_mag = ||Δacc|| * 30`,
+     `ang_acc_mag = ||Δgyro|| * 30`.
+   - *(Optional future firmware change: stop subtracting gravity in `accelOffsets`, only zero
+     `gyroOffsets` → unlocks true pitch/roll and gravity-removed linear accel via complementary
+     filter.)*
+
+### 15.3 Vision cleanup + training/architecture companions
+
+- **Vision cleanup:** Drop `t` (col 0) and constant-zero `g_x0, g_y0, g_z0` → **62 active vision
+  features** (vision:glove ratio drops from **5.6:1 → 1.6:1**). Optional experiment: compact
+  MediaPipe landmarks to joint bend angles + fingertip distances + palm normal (~30–35 features).
+- **Per-channel z-score standardization:** Fit mean/std on the training split and store in `.aislm`
+  for app inference.
+- **Modality dropout (for Andrei's training script):** Randomly zero vision columns on 25–40 % of
+  multimodal training samples (and glove on ~10–15 %) to prevent vision laziness and directly test
+  occlusion robustness.
+- **Dual-branch / mid-level fusion (optional architecture upgrade):** Separate `Vision Conv1d(62 → 32)`
+  and `Glove Conv1d(38 → 32)` concatenated (`64`) before BiLSTM → strict 50/50 capacity split.
+- **Parity rule when approved:** Any spec v4 change must update `MediaPipe/aisl_norm.py`,
+  `android/core/.../Normalizer.kt`, `MediaPipe/make_golden.py`, `:core:test`, and retrain/re-export
+  models together.
+
 ## 10. Progress report notes (Report No. 5, Part C — sync method)
 
 Written earlier; still accurate in substance: (1) timestamp on arrival / single host clock,
@@ -1115,3 +1186,9 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
 - 2026-11-20 — Phone take CSV locations: phone `Android/data/com.aisla.app/files/data/<signer>/`
   (normalized: `files/data_norm/`); on PC `MediaPipe/data_phone_nothing/S01/` (glove worn),
   `MediaPipe/data_phone/S01/` (tablet, no glove), desktop `MediaPipe/data/S01/`.
+- 2026-11-27 — Documented **glove feature engineering & modality balancing proposal** (§15) after JP
+  flagged MediaPipe overwhelming glove data in spec v3 (62 active vision vs 11 glove channels, no
+  scaling). Proposed spec v4 adds 27 derived glove features (relational flex, flex velocity, IMU
+  magnitudes/SMA/unit-dir/integrated gyro/jerk → 38 glove features; ratio 5.6:1 → 1.6:1) plus
+  dropping `t`/`g_x0..z0`, per-channel z-scoring, vision modality dropout, and optional dual-branch
+  fusion. Proposal only; no code or spec changed yet.
