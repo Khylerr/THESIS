@@ -6,8 +6,10 @@ import ai.onnxruntime.OrtSession
 import java.nio.LongBuffer
 
 /**
- * FSL gloss -> English sentence with the team's fine-tuned T5-small, int8 ONNX
- * (models/t5_onnx/encoder_int8.onnx + decoder_int8.onnx, made by models/export_t5_onnx.py).
+ * FSL gloss -> English sentence with T5-small, int8 ONNX (models/t5_onnx/encoder_int8.onnx +
+ * decoder_int8.onnx, made by models/export_t5_onnx.py). Since 2026-11-28 the model is "v2":
+ * t5-small trained on models/t5_data (1,179 pairs over the notebook's 30 words; test 236/236).
+ * The first model (the team notebook's best_model, 20 pairs) is in git history (commit 6d38aff8).
  *
  * The input is [PREFIX] + gloss, exactly like the training notebook (TestT5Small.ipynb):
  * the model was fine-tuned with that prefix and gets 4 of the 20 training glosses wrong

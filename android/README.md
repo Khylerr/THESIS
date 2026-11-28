@@ -57,15 +57,17 @@ Greet / Feel / Do / Place / Time; ⌫ removes the last word), type it (upper-cas
 or tap one of the 20 training glosses or the 5 held-out
 glosses of the training notebook (`TestT5Small.ipynb`). The screen shows the sentence, ✓/✗
 against the reference, the time it took and the input tokens. **Run all** scores both groups
-(expected: training 20/20, unseen 3/5, same as the notebook).
+(expected with the v2 model: training 20/20, unseen 5/5; the notebook's model got 3/5).
 
 - Every gloss is sent as `"translate gloss to English: " + gloss` (`T5Translator.PREFIX`), the
   prefix the notebook trained with. Without it 4 training glosses come out wrong.
 - Like the notebook's validation step, glosses with a word outside its 30-word `vocab_words`
   list, empty input and punctuation-only input are rejected (`T5Activity.rejectReason`).
 
-- Model: the team's fine-tuned T5-small, exported to int8 ONNX by `models/export_t5_onnx.py`
-  (`encoder_int8.onnx` 34 MB + `decoder_int8.onnx` 56 MB + `t5_vocab.txt`, read from
+- Model: **T5-small v2**, trained on `models/t5_data` (1,179 pairs over the notebook's 30 words;
+  236/236 of its test glosses exact, see `models/t5_data/README.md`), exported to int8 ONNX by
+  `models/export_t5_onnx.py` (`encoder_int8.onnx` 35.6 MB + `decoder_int8.onnx` 58.5 MB +
+  `t5_vocab.txt` 0.9 MB = 95.0 MB; the notebook's first model is in git at `6d38aff8`), read from
   `../models/t5_onnx/` at build time; the build fails without them). Runs with
   `onnxruntime-android` 1.32.0, greedy decoding, max 32 tokens.
 - **Safety stop at the first sentence end** (off by default): stops after the first `.`, `?` or

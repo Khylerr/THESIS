@@ -52,7 +52,7 @@
                 android:id="@+id/t5ModelInfo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="T5-small · int8 · loading…"
+                android:text="T5-small v2 · int8 · loading…"
                 android:textColor="@color/inf_text2"
                 android:textSize="12sp" />
         </LinearLayout>
