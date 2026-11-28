@@ -22,16 +22,18 @@ import java.util.concurrent.Executors
 
 /**
  * Test the T5 gloss -> sentence model on its own: no glove, no camera, no sign model.
- * Type a gloss (or tap one of the 20 training glosses) and see the sentence, timing and,
- * for the training glosses, whether it matches the training sentence. "Run all 20" scores them.
+ * Type a gloss (or tap one of the 20 training glosses / 5 held-out glosses of the training
+ * notebook TestT5Small.ipynb) and see the sentence, timing and whether it matches the reference.
+ * "Run all" scores both groups. Like the notebook, glosses with words outside its vocab_words are
+ * rejected; the translator adds the notebook's prefix (T5Translator.PREFIX).
  *
  * Model files (assets, from models/t5_onnx): encoder_int8.onnx, decoder_int8.onnx, t5_vocab.txt.
  * The Kotlin tokenizer + decoding are checked against Python by :core T5Test.
  */
 class T5Activity : AppCompatActivity() {
 
-    /** The 20 glosses of FSL_T5_Project/gloss_dataset_sample.csv with their training sentences. */
-    internal data class Sample(val group: String, val gloss: String, val sentence: String)
+    /** A gloss with its reference sentence. trained = one of the 20 training pairs (notebook cell 1). */
+    internal data class Sample(val group: String, val gloss: String, val sentence: String, val trained: Boolean = true)
 
     companion object {
         internal val SAMPLES = listOf(
@@ -55,9 +57,58 @@ class T5Activity : AppCompatActivity() {
             Sample("Compound phrases", "TODAY ME HAPPY SEE YOU", "Today I am happy to see you."),
             Sample("Compound phrases", "FATHER GO STORE NOW", "Father is going to the store now."),
             Sample("Compound phrases", "TOMORROW ME GO SCHOOL", "Tomorrow I will go to school."),
+            // The notebook's held-out set (cell 8): known words in combinations it never saw.
+            Sample(HELD_OUT, "HELLO MOTHER HOW YOU", "Hello mother, how are you?", trained = false),
+            Sample(HELD_OUT, "FATHER HAPPY TODAY", "Father is happy today.", trained = false),
+            Sample(HELD_OUT, "SISTER WANT GO HOME", "My sister wants to go home.", trained = false),
+            Sample(HELD_OUT, "GOOD MORNING FRIEND", "Good morning my friend.", trained = false),
+            Sample(HELD_OUT, "TOMORROW ME GO HOSPITAL", "Tomorrow I will go to the hospital.", trained = false),
+        )
+        private const val HELD_OUT = "Unseen combinations (the notebook's held-out test)"
+
+        /** The notebook's vocab_words (cell 7): glosses with any other word are rejected, like there. */
+        internal val VOCAB = setOf(
+            "HELLO", "HOW", "YOU", "GOOD", "MORNING", "THANK", "SEE", "TOMORROW",
+            "MOTHER", "HAPPY", "FATHER", "TIRED", "TODAY", "FRIEND", "SAD",
+            "ME", "FEEL", "SISTER", "EXCITED", "NOW", "WANT", "GO", "HOME",
+            "WORK", "STAY", "SCHOOL", "YESTERDAY", "HOSPITAL", "STORE", "BUT",
+        )
+
+        /** The word pad: the same 30 words as [VOCAB], grouped roughly in gloss order. */
+        internal val WORD_GROUPS = listOf(
+            "People" to listOf("ME", "YOU", "MOTHER", "FATHER", "SISTER", "FRIEND"),
+            "Greet" to listOf("HELLO", "HOW", "GOOD", "MORNING", "THANK", "SEE"),
+            "Feel" to listOf("HAPPY", "SAD", "TIRED", "EXCITED", "FEEL"),
+            "Do" to listOf("GO", "WANT", "STAY", "BUT"),
+            "Place" to listOf("HOME", "SCHOOL", "WORK", "HOSPITAL", "STORE"),
+            "Time" to listOf("NOW", "TODAY", "TOMORROW", "YESTERDAY"),
         )
 
         internal fun normGloss(s: String) = s.trim().replace(Regex("\\s+"), " ").uppercase(Locale.ROOT)
+
+        /** Gloss text after tapping [word] (appended with one space). */
+        internal fun addWord(current: String, word: String): String {
+            val t = normGloss(current)
+            return if (t.isEmpty()) word else "$t $word"
+        }
+
+        /** Gloss text after the ⌫ button (last word removed). */
+        internal fun removeLastWord(current: String): String {
+            val t = normGloss(current)
+            val i = t.lastIndexOf(' ')
+            return if (i < 0) "" else t.substring(0, i)
+        }
+
+        /** The notebook's validate_and_translate_gloss checks: null = OK, else the reason it is rejected. */
+        internal fun rejectReason(gloss: String): String? {
+            val t = gloss.trim()
+            if (t.isEmpty()) return "Rejected: empty input."
+            if (!Regex("[A-Za-z0-9]").containsMatchIn(t)) return "Rejected: only punctuation or symbols."
+            val oov = t.split(Regex("\\s+")).filter { Regex("^[A-Za-z0-9]+$").matches(it) }
+                .map { it.uppercase(Locale.ROOT) }.filter { it !in VOCAB }.distinct()
+            if (oov.isNotEmpty()) return "Rejected: the model doesn't know ${oov.joinToString(", ")}."
+            return null
+        }
     }
 
     private lateinit var input: EditText
@@ -109,7 +160,11 @@ class T5Activity : AppCompatActivity() {
                 translateInput(); true
             } else false
         }
+        findViewById<View>(R.id.t5Backspace).setOnClickListener {
+            setInput(removeLastWord(input.text.toString()))
+        }
         btnRunAll.setOnClickListener { runAll() }
+        buildWordPad()
         stopSwitch.setOnCheckedChangeListener { _, _ ->
             // results on screen were made with the other setting
             rowResult.values.forEach { it.visibility = View.GONE }
@@ -149,6 +204,48 @@ class T5Activity : AppCompatActivity() {
                     btnTranslate.isEnabled = true
                     btnRunAll.isEnabled = true
                 }
+            }
+        }
+    }
+
+    private fun setInput(text: String) {
+        input.setText(text)
+        input.setSelection(text.length)
+    }
+
+    /** One chip per vocab word (tap = add it to the gloss), with a small label before each group. */
+    private fun buildWordPad() {
+        val pad = findViewById<WordFlowLayout>(R.id.t5Words)
+        val dp = resources.displayMetrics.density
+        val h = (40 * dp).toInt()
+        for ((group, words) in WORD_GROUPS) {
+            pad.addView(TextView(this).apply {
+                text = group.uppercase(Locale.ROOT)
+                tag = WordFlowLayout.KEEP_WITH_NEXT
+                setTextColor(ContextCompat.getColor(context, R.color.inf_text2))
+                textSize = 10f
+                letterSpacing = 0.08f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                height = h
+                setPadding((2 * dp).toInt(), 0, (2 * dp).toInt(), 0)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            })
+            for (w in words) {
+                pad.addView(TextView(this).apply {
+                    text = w
+                    tag = "word:$w"
+                    setBackgroundResource(R.drawable.inf_chip)
+                    setTextColor(ContextCompat.getColor(context, R.color.inf_text))
+                    textSize = 14f
+                    gravity = android.view.Gravity.CENTER
+                    height = h
+                    setPadding((12 * dp).toInt(), 0, (12 * dp).toInt(), 0)
+                    isClickable = true
+                    isFocusable = true
+                    contentDescription = "Add $w"
+                    setOnClickListener { setInput(addWord(input.text.toString(), w)) }
+                })
             }
         }
     }
@@ -217,8 +314,16 @@ class T5Activity : AppCompatActivity() {
         val tr = translator ?: return
         if (busy) return
         val gloss = normGloss(input.text.toString())
-        if (gloss.isEmpty()) { output.text = "Type a gloss first."; return }
         hideKeyboard()
+        val reject = rejectReason(gloss)
+        if (reject != null) {
+            output.text = "—"
+            check.visibility = View.VISIBLE
+            check.text = "$reject Known words: ${VOCAB.sorted().joinToString(" ")}"
+            check.setTextColor(ContextCompat.getColor(this, R.color.inf_warn))
+            detail.text = ""
+            return
+        }
         val stop = stopSwitch.isChecked
         setBusy(true)
         exec.execute {
@@ -237,16 +342,19 @@ class T5Activity : AppCompatActivity() {
         val sample = SAMPLES.firstOrNull { it.gloss == gloss }
         if (sample != null) {
             val ok = r.text == sample.sentence
+            val what = if (sample.trained) "training sentence" else "notebook's expected sentence"
             check.visibility = View.VISIBLE
-            check.text = if (ok) "✓ matches the training sentence" else "✗ training sentence: ${sample.sentence}"
+            check.text = if (ok) "✓ matches the $what" else "✗ $what: ${sample.sentence}"
             check.setTextColor(ContextCompat.getColor(this, if (ok) R.color.inf_ok else R.color.inf_bad))
             showRow(sample, r.text)
         } else {
             check.visibility = View.VISIBLE
-            check.text = "Not one of the 20 training glosses: the model has never seen this."
+            check.text = "Known words, but not one of the 20 training glosses: check the sentence yourself."
             check.setTextColor(ContextCompat.getColor(this, R.color.inf_warn))
         }
-        val tokens = r.inputIds.joinToString(" ") { translator?.tokenizer?.piece(it) ?: "?" }
+        val tr = translator
+        val tokens = if (tr == null) "" else
+            "[prefix] " + r.inputIds.drop(tr.prefixTokens).joinToString(" ") { tr.tokenizer.piece(it) }
         detail.text = String.format(
             Locale.US, "%.0f ms (encoder %.0f + decoder %.0f) · %d tokens out · stop: %s\ntokens in: %s",
             r.totalMs, r.encoderMs, r.decoderMs, r.outputIds.size, r.stoppedBy, tokens,
@@ -271,30 +379,35 @@ class T5Activity : AppCompatActivity() {
         score.visibility = View.VISIBLE
         score.text = "Running 0 / ${SAMPLES.size}…"
         exec.execute {
-            var right = 0
+            var rightTrained = 0
+            var rightUnseen = 0
             var ms = 0.0
             for ((i, s) in SAMPLES.withIndex()) {
                 val r = runCatching { tr.translate(s.gloss, stopAtSentenceEnd = stop) }.getOrNull()
-                if (r != null) { ms += r.totalMs; if (r.text == s.sentence) right++ }
+                if (r != null) {
+                    ms += r.totalMs
+                    if (r.text == s.sentence) { if (s.trained) rightTrained++ else rightUnseen++ }
+                }
                 val done = i + 1
-                val okSoFar = right
                 ui.post {
                     if (isDestroyed) return@post
                     showRow(s, r?.text ?: "(error)")
-                    score.text = "Running $done / ${SAMPLES.size}… $okSoFar exact so far"
+                    score.text = "Running $done / ${SAMPLES.size}…"
                 }
             }
-            val total = right
+            val nTrained = SAMPLES.count { it.trained }
+            val nUnseen = SAMPLES.size - nTrained
+            val (okT, okU) = rightTrained to rightUnseen
             val avg = ms / SAMPLES.size
             ui.post {
                 if (isDestroyed) return@post
                 setBusy(false)
-                btnRunAll.text = "Run all 20"
+                btnRunAll.text = "Run all"
                 score.text = String.format(
-                    Locale.US, "%d / %d exactly match the training sentence · %.0f ms average · stop rule %s",
-                    total, SAMPLES.size, avg, if (stop) "on" else "off",
+                    Locale.US, "Training glosses: %d / %d exact\nUnseen combinations: %d / %d exact\n%.0f ms average · safety stop %s",
+                    okT, nTrained, okU, nUnseen, avg, if (stop) "on" else "off",
                 )
-                score.setTextColor(ContextCompat.getColor(this, if (total == SAMPLES.size) R.color.inf_ok else R.color.inf_text))
+                score.setTextColor(ContextCompat.getColor(this, if (okT == nTrained) R.color.inf_ok else R.color.inf_bad))
             }
         }
     }

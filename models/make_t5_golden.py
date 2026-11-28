@@ -6,8 +6,12 @@ against Python. Run after export_t5_onnx.py:
 Writes into <t5_onnx_dir>:
     t5_vocab.txt   one line per token id: "<piece>\t<score>"  (read by the app; no JSON parser needed)
 Writes <golden_out.tsv>, one line per test input:
-    input \t input_ids (space-separated, incl. </s>) \t output_ids (greedy, no </s>) \t output_text
+    gloss \t input_ids of PREFIX + gloss (space-separated, incl. </s>) \t output_ids (greedy, no </s>) \t output_text
 Greedy decoding with the int8 ONNX files, max 32 new tokens, no stop rule.
+
+PREFIX: the training notebook (TestT5Small.ipynb, cell 2) puts "translate gloss to English: " in
+front of every gloss, for training and for translating. Without it the model says
+"Father Father is going to work now." and loops on THANK YOU (16/20); with it 20/20.
 """
 import json
 import sys
@@ -18,6 +22,7 @@ from transformers import AutoTokenizer
 
 d, golden = sys.argv[1], sys.argv[2]
 MAX_NEW = 32
+PREFIX = "translate gloss to English: "
 
 GLOSSES = [
     "HELLO", "HELLO HOW YOU", "GOOD MORNING", "THANK YOU", "SEE YOU TOMORROW",
@@ -29,7 +34,15 @@ GLOSSES = [
 ]
 # Extra inputs that exercise the tokenizer: unseen words, lower case, extra spaces, punctuation.
 EXTRA = [
-    "MOTHER GO MARKET", "ME LOVE YOU", "SISTER HAPPY TODAY", "hello how you",
+    # the notebook's held-out set (cell 8) + one more unseen combination
+    "HELLO MOTHER HOW YOU", "FATHER HAPPY TODAY", "SISTER WANT GO HOME", "GOOD MORNING FRIEND",
+    "TOMORROW ME GO HOSPITAL", "FATHER GO SCHOOL",
+    # the notebook's edge cases (cell 6), except the empty string
+    "TODAY ME HAPPY SEE YOU BUT TOMORROW ME GO HOSPITAL YESTERDAY FATHER GO WORK",
+    "MY DOG HAPPY RUN OUTSIDE WINDY TODAY", "HELLO HELLO HELLO FRIEND HOW YOU YOU YOU",
+    "YESTERDAY ME GO SCHOOL TOMORROW", "??? !!!",
+    # tokenizer edge cases
+    "MOTHER GO MARKET", "ME LOVE YOU", "hello how you",
     "  ME   WANT  GO HOME ", "HELLO, FRIEND!", "BROTHER EAT RICE NOW", "ÉCOLE",
 ]
 
@@ -46,7 +59,7 @@ dec = ort.InferenceSession(f"{d}/decoder_int8.onnx", providers=["CPUExecutionPro
 
 with open(golden, "w", encoding="utf-8", newline="\n") as out:
     for text in GLOSSES + EXTRA:
-        ids = tok(text).input_ids
+        ids = tok(PREFIX + text).input_ids
         ii = np.array([ids], np.int64)
         am = np.ones_like(ii)
         h = enc.run(None, {"input_ids": ii, "attention_mask": am})[0]

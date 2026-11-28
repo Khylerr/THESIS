@@ -52,16 +52,25 @@ Tests (no phone needed):
 ## T5 screen (gloss → sentence, no glove)
 
 Recorder screen → **Test gloss → sentence (T5, no glove) →**. No camera, glove or sign model.
-Type a gloss (upper-cased automatically) or tap one of the 20 training glosses. The screen shows
-the sentence, ✓/✗ against the training sentence, the time it took and the input tokens.
-**Run all 20** scores the whole list.
+Build a gloss by tapping words on the **word pad** (the notebook's 30 words, grouped People /
+Greet / Feel / Do / Place / Time; ⌫ removes the last word), type it (upper-cased automatically),
+or tap one of the 20 training glosses or the 5 held-out
+glosses of the training notebook (`TestT5Small.ipynb`). The screen shows the sentence, ✓/✗
+against the reference, the time it took and the input tokens. **Run all** scores both groups
+(expected: training 20/20, unseen 3/5, same as the notebook).
+
+- Every gloss is sent as `"translate gloss to English: " + gloss` (`T5Translator.PREFIX`), the
+  prefix the notebook trained with. Without it 4 training glosses come out wrong.
+- Like the notebook's validation step, glosses with a word outside its 30-word `vocab_words`
+  list, empty input and punctuation-only input are rejected (`T5Activity.rejectReason`).
 
 - Model: the team's fine-tuned T5-small, exported to int8 ONNX by `models/export_t5_onnx.py`
   (`encoder_int8.onnx` 34 MB + `decoder_int8.onnx` 56 MB + `t5_vocab.txt`, read from
   `../models/t5_onnx/` at build time; the build fails without them). Runs with
   `onnxruntime-android` 1.32.0, greedy decoding, max 32 tokens.
-- **Stop at the first sentence end** (on by default): stops after the first `.`, `?` or `!`.
-  Off = the model's raw output, exactly as in Python. Without it "THANK YOU" loops.
+- **Safety stop at the first sentence end** (off by default): stops after the first `.`, `?` or
+  `!`. Off = the model's output exactly as in Python. Greedy decoding; the notebook uses beam
+  search (4 beams), which gave the same sentences on all 26 glosses checked.
 - Tokenizer = `core/.../T5Tokenizer.kt` (SentencePiece Unigram port), decoding =
   `core/.../T5Translator.kt`.
 - The APK is built for **arm64-v8a only** (`abiFilters` in `app/build.gradle.kts`): 153 MB instead
@@ -69,8 +78,8 @@ the sentence, ✓/✗ against the training sentence, the time it took and the in
 
 | Gradle task | Checks |
 |---|---|
-| `:core:test` | `T5Test`: token ids, decoded text and the int8 ONNX greedy output = Python on 28 inputs (`shared/golden/t5_golden.tsv`, from `models/make_t5_golden.py`); the stop rule turns "THANK YOU" into "Thank you." |
-| `:app:testDebugUnitTest` | `T5ScreenTest` (Robolectric): the 20 glosses are listed, tapping one fills the input; `app/build/inference_screens/t5_screen.png`. The model itself can't run under Robolectric. |
+| `:core:test` | `T5Test`: token ids, decoded text and the int8 ONNX greedy output = Python on 38 inputs (`shared/golden/t5_golden.tsv`, from `models/make_t5_golden.py`: training, held-out, the notebook's edge cases, tokenizer edge cases); all 20 training glosses exact |
+| `:app:testDebugUnitTest` | `T5ScreenTest` (Robolectric): the 25 glosses are listed, tapping one fills the input, the word pad has the 30 words and builds/edits the gloss, validation rejects what the notebook rejects; `app/build/inference_screens/t5_screen.png`, `t5_word_pad.png`. The model itself can't run under Robolectric. |
 
 ## What is guaranteed to match the desktop recorder
 

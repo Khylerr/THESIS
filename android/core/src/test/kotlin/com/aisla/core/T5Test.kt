@@ -42,7 +42,7 @@ class T5Test {
     @Test fun tokenizerMatchesPython() {
         val t = tok; assumeTrue("models/t5_onnx/t5_vocab.txt missing", t != null && cases.isNotEmpty())
         assertEquals(32100, t!!.size)
-        for (c in cases) assertArrayEquals("encode '${c.text}'", c.inIds, t.encode(c.text))
+        for (c in cases) assertArrayEquals("encode '${c.text}'", c.inIds, t.encode(T5Translator.PREFIX + c.text))
     }
 
     @Test fun decodeMatchesPython() {
@@ -59,12 +59,29 @@ class T5Test {
         }
     }
 
-    @Test fun sentenceEndRuleStopsTheThankYouLoop() {
+    /** The 20 training pairs of TestT5Small.ipynb (cell 1): with the notebook's prefix all must be exact. */
+    @Test fun allTwentyTrainingGlossesAreExact() {
         val m = tr; assumeTrue(m != null)
-        val r = m!!.translate("THANK YOU", stopAtSentenceEnd = true)
-        assertEquals("Thank you.", r.text)
-        assertEquals("sentence end", r.stoppedBy)
-        // and it changes nothing for a gloss that already ends cleanly
-        assertEquals("Hello, how are you?", m.translate("HELLO HOW YOU").text)
+        val train = listOf(
+            "HELLO" to "Hello.", "HELLO HOW YOU" to "Hello, how are you?", "GOOD MORNING" to "Good morning.",
+            "THANK YOU" to "Thank you.", "SEE YOU TOMORROW" to "See you tomorrow.",
+            "MOTHER HAPPY" to "Mother is happy.", "FATHER TIRED TODAY" to "Father is tired today.",
+            "FRIEND SAD" to "My friend is sad.", "ME FEEL GOOD" to "I feel good.",
+            "SISTER EXCITED NOW" to "My sister is excited right now.", "ME WANT GO HOME" to "I want to go home.",
+            "FATHER GO WORK NOW" to "Father is going to work now.",
+            "MOTHER STAY HOME TODAY" to "Mother is staying home today.",
+            "FRIEND GO SCHOOL TOMORROW" to "My friend will go to school tomorrow.",
+            "ME GO HOSPITAL YESTERDAY" to "I went to the hospital yesterday.",
+            "HELLO FRIEND HOW YOU" to "Hello my friend, how are you?",
+            "MOTHER TIRED GO HOME" to "Mother is tired and going home.",
+            "TODAY ME HAPPY SEE YOU" to "Today I am happy to see you.",
+            "FATHER GO STORE NOW" to "Father is going to the store now.",
+            "TOMORROW ME GO SCHOOL" to "Tomorrow I will go to school.",
+        )
+        for ((g, ref) in train) {
+            assertEquals(g, ref, m!!.translate(g).text)
+            assertEquals(g, ref, m.translate(g, stopAtSentenceEnd = true).text)  // the safety net changes nothing
+        }
+        assertEquals(5, m!!.prefixTokens)
     }
 }
