@@ -84,4 +84,20 @@ class T5Test {
         }
         assertEquals(5, m!!.prefixTokens)
     }
+
+    /**
+     * The notebook's held-out glosses (cell 8). The v2 model (trained on models/t5_data, where these
+     * 5 are in the TEST file, never trained on) gets all of them; the notebook's model got 3/5.
+     */
+    @Test fun notebookHeldOutGlossesAreExact() {
+        val m = tr; assumeTrue(m != null)
+        val held = listOf(
+            "HELLO MOTHER HOW YOU" to "Hello mother, how are you?",
+            "FATHER HAPPY TODAY" to "Father is happy today.",
+            "SISTER WANT GO HOME" to "My sister wants to go home.",
+            "GOOD MORNING FRIEND" to "Good morning my friend.",
+            "TOMORROW ME GO HOSPITAL" to "Tomorrow I will go to the hospital.",
+        )
+        for ((g, ref) in held) assertEquals(g, ref, m!!.translate(g).text)
+    }
 }

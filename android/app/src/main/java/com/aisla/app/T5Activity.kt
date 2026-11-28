@@ -190,7 +190,7 @@ class T5Activity : AppCompatActivity() {
                 val dec = assets.open("decoder_int8.onnx").use { it.readBytes() }
                 translator = T5Translator(tok, enc, dec)
                 val mb = (enc.size + dec.size) / 1e6
-                null to String.format(Locale.US, "T5-small · int8 ONNX · %.0f MB · loaded in %.1f s", mb, (System.nanoTime() - t0) / 1e9)
+                null to String.format(Locale.US, "T5-small v2 · int8 ONNX · %.0f MB · loaded in %.1f s", mb, (System.nanoTime() - t0) / 1e9)
             } catch (e: Throwable) {
                 "Could not load the T5 model: ${e.javaClass.simpleName}: ${e.message}" to "T5-small · not loaded"
             }

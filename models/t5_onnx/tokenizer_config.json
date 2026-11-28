@@ -105,7 +105,7 @@
     "<extra_id_98>",
     "<extra_id_99>"
   ],
-  "is_local": false,
+  "is_local": true,
   "local_files_only": false,
   "model_max_length": 512,
   "pad_token": "<pad>",
