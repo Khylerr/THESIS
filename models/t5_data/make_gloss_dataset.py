@@ -10,7 +10,9 @@ Writes <out_dir>/fsl_gloss_train.csv, fsl_gloss_val.csv, fsl_gloss_test.csv (col
 - The notebook's 20 original pairs are all in train, unchanged; its 5 held-out glosses are all
   in test, with the notebook's own reference sentences.
 - Sentences come from fixed rules (below) so the style is consistent:
-    * Mother / Father as subject = name ("Mother is happy."), as address = "mother" ("Hello mother.")
+    * mother / father are capitalised only at the start of a sentence ("Mother is happy.",
+      "Today mother is happy.", "Hello mother."). (v1 of these rules wrote "but Mother is ..."
+      mid-sentence but "Hello mother": the retrained model could not tell them apart.)
     * friend / sister: "My friend", "my sister"
     * states + NOW = "right now" ("My sister is excited right now."); actions + NOW = "now"
     * time at the start of the gloss = at the start of the sentence ("Tomorrow I will go to school.")
@@ -53,8 +55,8 @@ HELD_OUT = [  # TestT5Small.ipynb cell 8
 SUBJ = {
     "ME": ("I", "am", "was", False),
     "YOU": ("you", "are", "were", False),
-    "MOTHER": ("Mother", "is", "was", True),
-    "FATHER": ("Father", "is", "was", True),
+    "MOTHER": ("mother", "is", "was", True),
+    "FATHER": ("father", "is", "was", True),
     "SISTER": ("my sister", "is", "was", True),
     "FRIEND": ("my friend", "is", "was", True),
 }
@@ -160,11 +162,10 @@ def generate():
     pairs = set()
     while len(pairs) < 160:
         c1, c2 = rnd.sample(clauses, 2)
-        if c1[0][0] == c2[0][0]:
+        if c1[0][0] == c2[0][0] or c1[2] == c2[2]:   # same person, or "X is sad but Y is sad"
             continue
         g = " ".join(c1[0] + ["BUT"] + c2[0])
-        s2np = c2[1] if c2[1] in ("I", "Mother", "Father") else c2[1]
-        sent = cap(f"{c1[1]} {c1[2]} but {s2np} {c2[2]}") + "."
+        sent = cap(f"{c1[1]} {c1[2]} but {c2[1]} {c2[2]}") + "."
         pairs.add((g, sent))
     add(sorted(pairs))
     return out
