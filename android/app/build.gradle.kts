@@ -9,6 +9,8 @@ plugins {
 // mediapipe version (the app refuses to start otherwise). Bump all three together.
 val mediapipeVersion = "0.10.14"
 val cameraxVersion = "1.4.1"
+// Same version as :core (core/build.gradle.kts) and the Python onnxruntime used for the golden file.
+val onnxruntimeVersion = "1.32.0"
 
 android {
     namespace = "com.aisla.app"
@@ -21,6 +23,10 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("String", "MEDIAPIPE_VERSION", "\"$mediapipeVersion\"")
+        // 64-bit ARM phones only (Galaxy A56, Pad 6, Nothing A059 are all arm64). Without this the
+        // APK carries onnxruntime + MediaPipe for 4 CPU types: 291 MB instead of ~155 MB.
+        // To run on a PC emulator add "x86_64"; for an old 32-bit phone add "armeabi-v7a".
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     buildTypes {
@@ -36,7 +42,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     androidResources {
-        noCompress += listOf("task", "aislm")
+        noCompress += listOf("task", "aislm", "onnx")
     }
     testOptions {
         unitTests {
@@ -91,6 +97,10 @@ val sharedAssets = tasks.register<SharedAssetsTask>("sharedAssets") {
         rootProject.file("../MediaPipe/hand_landmarker.task"),
         rootProject.file("../shared/mediapipe_config.json"),
         rootProject.fileTree("../shared/models") { include("*.aislm") },
+        // T5 gloss -> sentence (models/export_t5_onnx.py + make_t5_golden.py), ~92 MB
+        rootProject.file("../models/t5_onnx/encoder_int8.onnx"),
+        rootProject.file("../models/t5_onnx/decoder_int8.onnx"),
+        rootProject.file("../models/t5_onnx/t5_vocab.txt"),
     )
 }
 
@@ -113,6 +123,7 @@ dependencies {
     implementation("androidx.camera:camera-view:$cameraxVersion")
 
     implementation("com.google.mediapipe:tasks-vision:$mediapipeVersion")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:$onnxruntimeVersion")
 
     // JVM tests of the Inference screen (no phone needed): real layout + drawing via Robolectric
     testImplementation("junit:junit:4.13.2")

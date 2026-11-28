@@ -42,5 +42,12 @@
             android:exported="false"
             android:parentActivityName=".MainActivity"
             android:screenOrientation="portrait" />
+        <!-- T5 screen: gloss -> sentence only, no glove or camera (opened from the recorder screen) -->
+        <activity
+            android:name=".T5Activity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

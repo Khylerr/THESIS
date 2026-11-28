@@ -207,6 +207,13 @@ class MainActivity : AppCompatActivity() {
                 startActivity(Intent(this, InferenceActivity::class.java))
             }
         }
+        findViewById<Button>(R.id.btnT5).setOnClickListener {
+            if (recorder.active || pending != null || calibrating) {
+                showInfo("Finish the current take / calibration first.")
+            } else {
+                startActivity(Intent(this, T5Activity::class.java))
+            }
+        }
         btnHand.setOnClickListener {
             val hand = if (btnHand.text == "Right") "Left" else "Right"
             btnHand.text = hand

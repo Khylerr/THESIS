@@ -13,6 +13,13 @@
         android:text="Test a trained model  →"
         android:textAllCaps="false" />
 
+    <Button
+        android:id="@+id/btnT5"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Test gloss → sentence (T5, no glove)  →"
+        android:textAllCaps="false" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

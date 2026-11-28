@@ -1,0 +1,31 @@
+C:\Users\USERUS\AppData\Local\Temp\claude\9d1345710e04e9d1\567701ad-b8b1-46cd-bb5b-ea91e04b6922\scratchpad\t5venv\Lib\site-packages\torch\onnx\_internal\torchscript_exporter\symbolic_opset11.py:955: UserWarning: Exporting aten::index operator of advanced indexing in opset 17 is achieved by combination of multiple ONNX operators, including Reshape, Transpose, Concat, and Gather. If indices include negative values, the exported graph will produce incorrect results.
+  if (q_length == 1 or kv_length == q_length) and (padding_mask is None or fast_all(padding_mask)):
+HELLO                        | ref: Hello.                                   | torch: Hello.                                   | int8: Hello.
+HELLO HOW YOU                | ref: Hello, how are you?                      | torch: Hello, how are you?                      | int8: Hello, how are you?
+GOOD MORNING                 | ref: Good morning.                            | torch: Good morning.                            | int8: Good morning.
+THANK YOU                    | ref: Thank you.                               | torch: Thank you. Thank you. Thank you. Thank you. Thank you. Thank you. Thank you. Thank you. Thank you. | int8: Thank you. Thank you for Thank you. Thank Thank you. Thank you. Thank you. Thank you. Thank you. Thank you. Thank you. Thank
+SEE YOU TOMORROW             | ref: See you tomorrow.                        | torch: See you tomorrow.                        | int8: See you tomorrow.
+MOTHER HAPPY                 | ref: Mother is happy.                         | torch: Mother Mother is happy.                  | int8: Mother Mother is happy.
+FATHER TIRED TODAY           | ref: Father is tired today.                   | torch: Father is tired today.                   | int8: Father is tired today.
+FRIEND SAD                   | ref: My friend is sad.                        | torch: My friend is sad.                        | int8: My friend is sad.
+ME FEEL GOOD                 | ref: I feel good.                             | torch: I feel good.                             | int8: I feel good.
+SISTER EXCITED NOW           | ref: My sister is excited right now.          | torch: My sister is excited right now.          | int8: My sister is excited right now.
+ME WANT GO HOME              | ref: I want to go home.                       | torch: I want to go home.                       | int8: I want to go home.
+FATHER GO WORK NOW           | ref: Father is going to work now.             | torch: Father Father is going to work now.      | int8: Father Father is going to work now.
+MOTHER STAY HOME TODAY       | ref: Mother is staying home today.            | torch: Mother is staying home today.            | int8: Mother is staying home today.
+FRIEND GO SCHOOL TOMORROW    | ref: My friend will go to school tomorrow.    | torch: My friend will go to school tomorrow.    | int8: My friend will go to school tomorrow.
+ME GO HOSPITAL YESTERDAY     | ref: I went to the hospital yesterday.        | torch: I went to the hospital yesterday.        | int8: I went to the hospital yesterday.
+HELLO FRIEND HOW YOU         | ref: Hello my friend, how are you?            | torch: Hello my friend, how are you?            | int8: Hello my friend, how are you?
+MOTHER TIRED GO HOME         | ref: Mother is tired and going home.          | torch: Mother is tired and going home.          | int8: Mother is tired and going home.
+TODAY ME HAPPY SEE YOU       | ref: Today I am happy to see you.             | torch: Today I am happy to see you.             | int8: Today I am happy to see you.
+FATHER GO STORE NOW          | ref: Father is going to the store now.        | torch: Father Father is going to the store now. | int8: Father Father is going to now.
+TOMORROW ME GO SCHOOL        | ref: Tomorrow I will go to school.            | torch: Tomorrow I will go to school.            | int8: Tomorrow I will go to school.
+int8 == torch: 18/20   torch == ref: 16/20   int8 == ref: 16/20
+config.json                       0.0 MB
+decoder.onnx                    232.6 MB
+decoder_int8.onnx                58.5 MB
+encoder.onnx                    141.4 MB
+encoder_int8.onnx                35.6 MB
+generation_config.json            0.0 MB
+tokenizer.json                    2.4 MB
+tokenizer_config.json             0.0 MB
