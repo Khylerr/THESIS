@@ -191,7 +191,7 @@ class SensorCheckBehaviourTest {
         assertNull("a calibration started during a test", a.calibrator)
         assertTrue("the glove was zeroed during a test: ${fake.commands}", fake.commands.isEmpty())
         assertSame(stored, AppSession.flexCal)
-        assertTrue(text(a, R.id.scBannerText), text(a, R.id.scBannerText).contains("INDEX finger (F2)"))
+        assertTrue(text(a, R.id.scBannerText), text(a, R.id.scBannerText).contains("RING finger (F2)"))
 
         runTests(a, fake)
         assertEquals("Everything OK", text(a, R.id.scSummary))
@@ -539,7 +539,7 @@ class SensorCheckBehaviourTest {
         assertTrue(share, share.contains("not calibrated"))
         assertTrue(share, share.contains("[OK] Glove link: Working."))           // the two live rows
         assertTrue(share, share.contains("[OK] Camera: Working."))
-        val names = listOf("F1 (thumb)", "F2 (index)", "F3 (middle)", "F4 (ring)", "F5 (pinky)", "Accelerometer", "Gyroscope", "Hand tracking")
+        val names = listOf("F1 (pinky)", "F2 (ring)", "F3 (index)", "F4 (middle)", "F5 (thumb)", "Accelerometer", "Gyroscope", "Hand tracking")
         for (n in names) assertTrue("no 'Not tested' line for $n in:\n$share", share.contains("[UNKNOWN] $n: Not tested."))
         assertFalse(share, share.contains("null"))
         assertFalse(share, share.contains("Flex wiring"))
@@ -565,7 +565,7 @@ class SensorCheckBehaviourTest {
         runTests(a, fake)
 
         assertEquals("Not moving", status(a, R.id.scF4))
-        assertTrue(rowText(a, R.id.scF4, R.id.scTitle), rowText(a, R.id.scF4, R.id.scTitle).startsWith("F4 · ring"))
+        assertTrue(rowText(a, R.id.scF4, R.id.scTitle), rowText(a, R.id.scF4, R.id.scTitle).startsWith("F4 · middle"))
         assertTrue(rowText(a, R.id.scF4, R.id.scDetail), rowText(a, R.id.scF4, R.id.scDetail).contains("F4"))
         for (id in fingerIds - R.id.scF4) assertEquals("Working", status(a, id))
         assertEquals("F4 not moving · everything else OK", text(a, R.id.scSummary))
@@ -578,7 +578,7 @@ class SensorCheckBehaviourTest {
             assertTrue("F${i + 1} range $range", range in 500..601)
         }
         val share = a.shareText()
-        assertTrue(share, share.contains("[BAD] F4 (ring): Not moving."))
+        assertTrue(share, share.contains("[BAD] F4 (middle): Not moving."))
         assertEquals(1, share.lines().count { it.startsWith("[BAD]") })
         assertFalse(shown(a, R.id.scWiring))
         val scroll = a.findViewById<android.widget.ScrollView>(R.id.scScroll)
@@ -595,7 +595,7 @@ class SensorCheckBehaviourTest {
         val a = launch(fake)
         inRow(a, R.id.scF5, R.id.scAction).performClick()
         idle(500)
-        assertTrue(text(a, R.id.scBannerText), text(a, R.id.scBannerText).contains("PINKY finger (F5)"))
+        assertTrue(text(a, R.id.scBannerText), text(a, R.id.scBannerText).contains("THUMB (F5)"))
         runTests(a, fake)
         assertEquals(setOf("F5"), a.runner.results.keys)
         assertEquals("Working", status(a, R.id.scF5))
@@ -614,7 +614,7 @@ class SensorCheckBehaviourTest {
     fun bannerNamesEachFingerAndCountsDown() {
         val fake = FakeScSource()
         val a = launch(fake)
-        val names = listOf("THUMB (F1)", "INDEX finger (F2)", "MIDDLE finger (F3)", "RING finger (F4)", "PINKY finger (F5)")
+        val names = listOf("PINKY finger (F1)", "RING finger (F2)", "INDEX finger (F3)", "MIDDLE finger (F4)", "THUMB (F5)")
         a.findViewById<View>(R.id.scBtnAll).performClick()
         for (i in 0 until 5) {
             runUntilStep(a, fake, SensorCheckRunner.Kind.FLEX, i)

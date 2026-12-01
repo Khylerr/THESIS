@@ -304,8 +304,8 @@ internal class SensorCheckRunner(
         const val KEY_CAMERA = "camera"
         const val KEY_HAND = "hand tracking"
 
-        /** ASSUMPTION, not confirmed on the real glove: F1 is the thumb ... F5 is the pinky. */
-        val FINGER_NAMES = listOf("thumb", "index", "middle", "ring", "pinky")
+        /** Which finger each flex channel is on, given by JP on 2026-12-01: F1 pinky, F2 ring, F3 index, F4 middle, F5 thumb. */
+        val FINGER_NAMES = listOf("pinky", "ring", "index", "middle", "thumb")
 
         fun fingerKey(finger: Int): String = "F${finger + 1}"
 
@@ -329,7 +329,7 @@ internal class SensorCheckRunner(
             Kind.LINK -> "Checking the glove link"
             Kind.FLEX -> {
                 val name = FINGER_NAMES[s.finger].uppercase(Locale.US)
-                if (s.finger == 0) "Now bend and straighten your $name (F1)"
+                if (FINGER_NAMES[s.finger] == "thumb") "Now bend and straighten your $name (F${s.finger + 1})"
                 else "Now bend and straighten your $name finger (F${s.finger + 1})"
             }
             Kind.IMU_STILL -> "Hold the hand still"
@@ -343,7 +343,7 @@ internal class SensorCheckRunner(
         fun caption(s: Step): String {
             val sec = String.format(Locale.US, "%.0f s", s.kind.durationSec)
             return when (s.kind) {
-                Kind.FLEX -> "Keep bending for $sec. F1 thumb to F5 pinky is an assumption: check that this finger's bar moves."
+                Kind.FLEX -> "Keep bending for $sec. Check that this finger's bar is the one that moves."
                 Kind.IMU_STILL -> "Motion sensor, at rest · $sec"
                 Kind.ACC_MOVE -> "Accelerometer · $sec"
                 Kind.GYRO_MOVE -> "Gyroscope · $sec"
@@ -999,7 +999,7 @@ class SensorCheckActivity : AppCompatActivity() {
         if (s.lastStatus.isNotEmpty()) sb.append(", last status \"${s.lastStatus}\"")
         sb.append(", ").append(calText).append('\n')
         sb.append("Summary: ").append(summaryText()).append('\n')
-        sb.append("Assumed fingers: F1 thumb, F2 index, F3 middle, F4 ring, F5 pinky (not confirmed)\n\n")
+        sb.append("Fingers: F1 pinky, F2 ring, F3 index, F4 middle, F5 thumb\n\n")
         for (key in SensorCheckRunner.KEYS) {
             val v = if (key == SensorCheckRunner.KEY_WIRING) (runner.wiringVerdict() ?: continue) else rowVerdict(key)
             val i = (0 until 5).firstOrNull { SensorCheckRunner.fingerKey(it) == key }

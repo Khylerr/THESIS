@@ -1836,8 +1836,11 @@ first so we can test it and release it to github" → tester stopped, built, rel
 - **`SensorCheckActivity`**: one row per sensor (link, F1–F5 with live bar and Test / Calibrate,
   accelerometer, gyroscope, camera, hand tracking), "Test everything" (~35 s guided run), "Share
   result" (plain text), "Calibrate whole glove" (= `CAL` + open/fist). Per-finger Calibrate is
-  app-side only and needs a valid whole-glove calibration first. Finger names F1 thumb … F5
-  pinky are an **assumption to confirm** (the screen says so).
+  app-side only and needs a valid whole-glove calibration first. **Finger mapping (from JP, 2026-12-01, "can u assign the fingers like this"): F1 pinky, F2
+  ring, F3 index, F4 middle, F5 thumb** (`SensorCheckRunner.FINGER_NAMES` in
+  `SensorCheckActivity.kt`; shown in the row titles, test prompts and share text). F1..F5 =
+  `flex1..flex5` = firmware pins 39, 34, 35, 32, 33. Only labels changed: data columns and
+  models are untouched. Was "F1 thumb … F5 pinky (assumption)" in release `app-2026-12-01b`.
 - **Recorder restyle** (`MainActivity`, `activity_main.xml`): top bar, status chips instead of the
   monospace block (same thresholds), "Show details" card, calibration through `FlexCalibrator`.
   Recording path (`onFrame`, `startTake`, `finishTake`, `keepTake`, `buildMeta`, constants)
@@ -2325,3 +2328,8 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
   restyle, shared `FlexCalibrator`, built by an agent team (design, 4 builders, tester, 3
   challengers). Tests core 115 (11 ignored), app 119 (1 ignored). Released on JP's request as
   `app-2026-12-01b` before the fix round: open findings in §19.2.
+- 2026-12-01 — Sensor check finger labels set to JP's mapping: F1 pinky, F2 ring, F3 index, F4
+  middle, F5 thumb (labels only). Tests core 115, app 119 pass. APK
+  `D:\College\Thesis\AISL-A_app_2026-12-01c.apk` built. Released on JP's request ("can u put it on github") as pre-release
+  `app-2026-12-01c`, https://github.com/Khylerr/THESIS/releases/tag/app-2026-12-01c . The open
+  findings of §19.2 are still NOT fixed in it.
