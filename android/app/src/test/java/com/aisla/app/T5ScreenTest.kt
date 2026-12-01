@@ -1,6 +1,7 @@
 package com.aisla.app
 
 import android.graphics.Bitmap
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
@@ -62,6 +63,51 @@ class T5ScreenTest {
         idle()
         assertEquals("ME WANT GO HOME", a.findViewById<EditText>(R.id.t5Input).text.toString())
         assertEquals(View.VISIBLE, a.findViewById<View>(R.id.t5StopSwitch).visibility)
+    }
+
+    /** Shared top bar, 48dp buttons, and the sentence is the biggest text on the screen. */
+    @Test
+    fun followsTheDesignSystem() {
+        val a = Robolectric.buildActivity(T5Activity::class.java).setup().get()
+        idle()
+        val dp = a.resources.displayMetrics.density
+        assertEquals("Gloss to sentence", a.findViewById<TextView>(R.id.appTitle).text.toString())
+        assertEquals(View.VISIBLE, a.findViewById<View>(R.id.appBack).visibility)
+        assertTrue(a.findViewById<TextView>(R.id.t5ModelInfo).text.isNotEmpty())
+        for (id in listOf(R.id.t5Translate, R.id.t5Backspace, R.id.t5Clear, R.id.t5RunAll, R.id.t5Input, R.id.t5StopSwitch)) {
+            val v = a.findViewById<View>(id)
+            assertTrue("touch height of ${a.resources.getResourceEntryName(id)}", v.height >= 48 * dp)
+            assertTrue("touch width of ${a.resources.getResourceEntryName(id)}", v.width >= 48 * dp)
+        }
+        assertTrue(a.findViewById<View>(R.id.t5Backspace).contentDescription.isNotEmpty())
+        // every word chip is at least 48 x 48 dp
+        val pad = a.findViewById<View>(R.id.t5Words)
+        for (w in T5Activity.VOCAB) {
+            val chip = pad.findViewWithTag<View>("word:$w")
+            assertTrue("$w chip height", chip.height >= 48 * dp)
+            assertTrue("$w chip width", chip.width >= 48 * dp)
+        }
+        // the sentence is the headline: bigger than the title, the input and the detail line
+        val out = a.findViewById<TextView>(R.id.t5Output)
+        a.findViewById<View>(R.id.t5Clear).performClick()      // "—" in the result's own type size (no idle: the model is still loading)
+        for (id in listOf(R.id.appTitle, R.id.t5Input, R.id.t5Detail, R.id.t5Translate)) {
+            assertTrue(out.textSize > a.findViewById<TextView>(id).textSize)
+        }
+        // the back button closes the screen (back to Home)
+        a.findViewById<View>(R.id.appBack).performClick()
+        assertTrue(a.isFinishing)
+    }
+
+    /** Dark mode: PNG t5_dark_screen. */
+    @Test
+    @Config(sdk = [35], qualifiers = "w411dp-h891dp-night-420dpi")
+    fun darkModeScreen() {
+        val a = Robolectric.buildActivity(T5Activity::class.java).setup().get()
+        idle()
+        assertEquals(Configuration.UI_MODE_NIGHT_YES, a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+        a.findViewById<View>(R.id.t5Words).findViewWithTag<View>("word:HELLO").performClick()
+        idle(50)
+        shot(a, "t5_dark_screen")
     }
 
     @Test

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared top bar: back button, screen title, optional trailing slot.
+     Use:  <include layout="@layout/app_top_bar" />
+     then in Kotlin:
+         findViewById<TextView>(R.id.appTitle).text = "Sensor check"
+         findViewById<View>(R.id.appBack).setOnClickListener { finish() }
+     Home screen (nothing to go back to): appBack.visibility = View.GONE.
+     appTrailing is an empty FrameLayout (takes no room while empty): add one view to it from
+     Kotlin (a switch, a text button), or ignore it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/App.TopBar"
+    android:layout_width="match_parent">
+
+    <ImageView
+        android:id="@+id/appBack"
+        style="@style/App.BackButton"
+        android:src="@drawable/app_ic_back" />
+
+    <TextView
+        android:id="@+id/appTitle"
+        style="@style/App.TopBar.Title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1" />
+
+    <FrameLayout
+        android:id="@+id/appTrailing"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/app_space_s" />
+</LinearLayout>

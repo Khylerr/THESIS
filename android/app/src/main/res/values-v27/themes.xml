@@ -1,0 +1,7 @@
+<resources>
+    <!-- API 27+: navigation bar in the screen colour, with dark icons in light mode -->
+    <style name="Theme.AislA" parent="Base.Theme.AislA">
+        <item name="android:navigationBarColor">@color/app_bg</item>
+        <item name="android:windowLightNavigationBar">@bool/app_light_system_bars</item>
+    </style>
+</resources>

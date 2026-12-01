@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text field: surface with outline, accent outline when focused -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/app_disabled" />
+            <stroke android:width="@dimen/app_stroke_width" android:color="@color/app_stroke" />
+            <corners android:radius="@dimen/app_radius_m" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/app_surface" />
+            <stroke android:width="2dp" android:color="@color/app_accent" />
+            <corners android:radius="@dimen/app_radius_m" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/app_surface" />
+            <stroke android:width="@dimen/app_stroke_width" android:color="@color/app_stroke_strong" />
+            <corners android:radius="@dimen/app_radius_m" />
+        </shape>
+    </item>
+</selector>

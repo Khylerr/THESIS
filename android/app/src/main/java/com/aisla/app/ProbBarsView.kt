@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
-import android.util.TypedValue
 import android.view.View
 import androidx.core.content.ContextCompat
 
@@ -19,18 +18,17 @@ class ProbBarsView @JvmOverloads constructor(context: Context, attrs: AttributeS
     private var confident = true
 
     private val dp = resources.displayMetrics.density
-    private val sp = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1f, resources.displayMetrics)
-    private val rowH = 22f * dp
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 13f * sp }
+    private val rowH = 20f * dp           // 7 signs = 140dp (InferenceScreenTest.fitsASmallPhone)
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = resources.getDimension(R.dimen.app_text_body) }
     private val bar = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
 
-    private val cText = ContextCompat.getColor(context, R.color.inf_text)
-    private val cText2 = ContextCompat.getColor(context, R.color.inf_text2)
-    private val cTrack = ContextCompat.getColor(context, R.color.inf_track)
-    private val cBar = ContextCompat.getColor(context, R.color.inf_bar)
-    private val cAccent = ContextCompat.getColor(context, R.color.inf_accent)
-    private val cWarn = ContextCompat.getColor(context, R.color.inf_warn)
+    private val cText = ContextCompat.getColor(context, R.color.app_text)
+    private val cText2 = ContextCompat.getColor(context, R.color.app_text_secondary)
+    private val cTrack = ContextCompat.getColor(context, R.color.app_track)
+    private val cBar = ContextCompat.getColor(context, R.color.app_bar)
+    private val cAccent = ContextCompat.getColor(context, R.color.app_accent)
+    private val cWarn = ContextCompat.getColor(context, R.color.app_warn)
 
     fun setClasses(names: List<String>) {
         labels = names

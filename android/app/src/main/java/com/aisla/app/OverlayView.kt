@@ -3,11 +3,11 @@ package com.aisla.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import androidx.core.content.ContextCompat
 import com.aisla.core.Hand
 
 /**
@@ -21,8 +21,13 @@ class OverlayView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private var hands: List<Pair<Hand, Boolean>> = emptyList()   // (hand, is glove hand)
     private val dst = RectF()
 
-    private val glovePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.GREEN; strokeWidth = 5f }
-    private val otherPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(255, 170, 0); strokeWidth = 4f }
+    // Drawn over the camera picture, so these are the fixed "stage" colours (same in light and dark mode).
+    private val glovePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.app_stage_landmark_glove); strokeWidth = 5f
+    }
+    private val otherPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.app_stage_landmark_other); strokeWidth = 4f
+    }
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
     fun setFrame(frame: Bitmap, hands: List<Pair<Hand, Boolean>>) {

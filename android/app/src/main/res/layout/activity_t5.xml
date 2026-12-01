@@ -1,215 +1,159 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- T5 test screen: type or tap an FSL gloss, get the English sentence. No glove, no camera. -->
+<!-- "Gloss to sentence" (T5Activity): type or tap an FSL gloss, get the English sentence.
+     No glove, no camera. Flow: gloss (type or tap words) -> Translate -> sentence (the headline)
+     -> the notebook's glosses to try -> setting. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/t5Root"
+    style="@style/App.Screen"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/inf_bg"
-    android:fillViewport="true"
-    android:padding="12dp">
+    android:fillViewport="true">
 
 <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <!-- top bar -->
-    <LinearLayout
+    <!-- appBack, appTitle -->
+    <include layout="@layout/app_top_bar" />
+
+    <!-- which model, and whether it is loaded -->
+    <TextView
+        android:id="@+id/t5ModelInfo"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/t5Back"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:contentDescription="Back to the recorder"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="←"
-            android:textColor="@color/inf_text"
-            android:textSize="24sp" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Gloss to sentence"
-                android:textColor="@color/inf_text"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/t5ModelInfo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="T5-small v2 · int8 · loading…"
-                android:textColor="@color/inf_text2"
-                android:textSize="12sp" />
-        </LinearLayout>
-    </LinearLayout>
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/app_space_xs"
+        android:paddingEnd="@dimen/app_space_xs"
+        android:text="T5-small v2 · int8 · loading…"
+        android:textAppearance="@style/TextAppearance.App.Caption" />
 
     <!-- input -->
     <LinearLayout
+        style="@style/App.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/inf_card"
-        android:orientation="vertical"
-        android:padding="14dp">
+        android:layout_marginTop="@dimen/app_space_s"
+        android:orientation="vertical">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.08"
-            android:text="GLOSS"
-            android:textColor="@color/inf_text2"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:labelFor="@+id/t5Input"
+            android:text="Gloss"
+            android:textAppearance="@style/TextAppearance.App.Label" />
 
         <EditText
-            android:id="@+id/t5Input"
+            android:id="@id/t5Input"
+            style="@style/App.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/app_space_xs"
             android:hint="e.g. ME WANT GO HOME"
             android:imeOptions="actionGo"
             android:importantForAutofill="no"
             android:inputType="textCapCharacters|textNoSuggestions"
             android:maxLines="3"
-            android:textColor="@color/inf_text"
-            android:textColorHint="@color/inf_idle"
-            android:textSize="18sp" />
+            android:textAppearance="@style/TextAppearance.App.Title" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Tap words to build the gloss (or type it)"
-            android:textColor="@color/inf_text2"
-            android:textSize="12sp" />
+            android:layout_marginTop="@dimen/app_space_s"
+            android:text="Tap words to build the gloss, or type it"
+            android:textAppearance="@style/TextAppearance.App.Caption" />
 
-        <!-- word pad: the notebook's 30 words, grouped; filled in T5Activity.buildWordPad -->
+        <!-- word pad: the notebook's 30 words, grouped; filled in T5Activity.buildWordPad
+             (chips are 48dp high) -->
         <com.aisla.app.WordFlowLayout
             android:id="@+id/t5Words"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp" />
+            android:layout_marginTop="@dimen/app_space_xs" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="@dimen/app_space_m"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/t5Translate"
+                style="@style/App.Button.Primary"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/inf_primary"
-                android:clickable="true"
                 android:enabled="false"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="Translate"
-                android:textColor="@color/inf_on_accent"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:text="Translate" />
 
             <TextView
                 android:id="@+id/t5Backspace"
-                android:layout_width="56dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/inf_card_click"
-                android:clickable="true"
+                style="@style/App.Button.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/app_space_s"
                 android:contentDescription="Remove the last word"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="⌫"
-                android:textColor="@color/inf_text"
-                android:textSize="20sp" />
+                android:text="⌫" />
 
             <TextView
                 android:id="@+id/t5Clear"
+                style="@style/App.Button.Secondary"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/inf_card_click"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Clear"
-                android:textColor="@color/inf_text"
-                android:textSize="15sp" />
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/app_space_s"
+                android:contentDescription="Clear the gloss and the sentence"
+                android:text="Clear" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- result -->
+    <!-- result: the sentence is the headline of this screen -->
     <LinearLayout
+        style="@style/App.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/inf_card"
-        android:orientation="vertical"
-        android:padding="14dp">
+        android:layout_marginTop="@dimen/app_space_m"
+        android:orientation="vertical">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.08"
-            android:text="SENTENCE"
-            android:textColor="@color/inf_text2"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:text="Sentence"
+            android:textAppearance="@style/TextAppearance.App.Label" />
 
+        <!-- T5Activity.setOutput: Display for a sentence, Body for "Loading…" / errors -->
         <TextView
             android:id="@+id/t5Output"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:minHeight="36dp"
+            android:layout_marginTop="@dimen/app_space_xs"
             android:text="—"
-            android:textColor="@color/inf_text"
-            android:textIsSelectable="true"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.App.Display"
+            android:textIsSelectable="true" />
 
+        <!-- does it match the reference sentence? Background set in T5Activity.setCheck -->
         <TextView
             android:id="@+id/t5Check"
+            style="@style/App.Banner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textSize="14sp"
+            android:layout_marginTop="@dimen/app_space_s"
+            android:padding="@dimen/app_space_s"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/t5Detail"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="@dimen/app_space_s"
             android:fontFamily="monospace"
-            android:textColor="@color/inf_text2"
-            android:textSize="11sp" />
+            android:textAppearance="@style/TextAppearance.App.Caption" />
     </LinearLayout>
 
     <!-- samples -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="@dimen/app_space_l"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -217,37 +161,27 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:letterSpacing="0.08"
-            android:text="GLOSSES · TAP TO TRY"
-            android:textColor="@color/inf_text2"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:paddingStart="@dimen/app_space_xs"
+            android:paddingEnd="@dimen/app_space_xs"
+            android:text="Glosses · tap to try"
+            android:textAppearance="@style/TextAppearance.App.Label" />
 
         <TextView
             android:id="@+id/t5RunAll"
+            style="@style/App.Button.Secondary"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:background="@drawable/inf_card_click"
-            android:clickable="true"
+            android:layout_height="wrap_content"
             android:enabled="false"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:text="Run all"
-            android:textColor="@color/inf_accent"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:text="Run all" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/t5Score"
+        style="@style/App.Banner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textColor="@color/inf_text"
-        android:textSize="14sp"
-        android:textStyle="bold"
+        android:layout_marginTop="@dimen/app_space_s"
+        android:textAppearance="@style/TextAppearance.App.BodyStrong"
         android:visibility="gone" />
 
     <LinearLayout
@@ -256,30 +190,26 @@
         android:layout_height="wrap_content"
         android:orientation="vertical" />
 
-    <!-- settings -->
+    <!-- setting -->
     <LinearLayout
+        style="@style/App.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/inf_card"
-        android:orientation="vertical"
-        android:padding="14dp">
+        android:layout_marginTop="@dimen/app_space_l"
+        android:orientation="vertical">
 
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/t5StopSwitch"
-            android:layout_width="match_parent"
+            style="@style/App.Switch.Row"
             android:layout_height="wrap_content"
             android:checked="false"
-            android:text="Safety stop at the first sentence end"
-            android:textColor="@color/inf_text"
-            android:textSize="14sp" />
+            android:text="Safety stop at the first sentence end" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Off = exactly the model's output (same as Python and the notebook). Words the notebook doesn't know are rejected, like in its validation step."
-            android:textColor="@color/inf_text2"
-            android:textSize="12sp" />
+            android:text="Off = exactly the model's output (same as Python and the notebook). Words the notebook does not know are rejected, like in its validation step."
+            android:textAppearance="@style/TextAppearance.App.Caption" />
     </LinearLayout>
 </LinearLayout>
 </ScrollView>

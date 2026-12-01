@@ -1,0 +1,317 @@
+<resources>
+    <!--
+        AISL-A design system. Plain AppCompat only (no Material Components).
+        Colours: values/colors.xml (app_*), sizes: values/dimens.xml (app_*).
+        Apply with style="@style/App.Something". Styles do NOT set layout_width (and mostly not
+        layout_height), so every view still declares its own size; exceptions are noted.
+    -->
+
+    <!-- Root of the dotted names below (aapt needs the implicit parent to exist). Do not use. -->
+    <style name="App" />
+
+    <!-- ===================== Type scale (android:textAppearance) ===================== -->
+
+    <style name="TextAppearance.App" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">@dimen/app_text_body</item>
+        <item name="android:textColor">@color/app_sel_text</item>
+    </style>
+
+    <!-- 12sp, secondary colour: hints under a value, timestamps, status lines -->
+    <style name="TextAppearance.App.Caption">
+        <item name="android:textSize">@dimen/app_text_caption</item>
+        <item name="android:textColor">@color/app_sel_text_secondary</item>
+    </style>
+
+    <!-- 14sp: normal reading text -->
+    <style name="TextAppearance.App.Body" />
+
+    <!-- 14sp, secondary colour: explanations, subtitles -->
+    <style name="TextAppearance.App.Body.Secondary">
+        <item name="android:textColor">@color/app_sel_text_secondary</item>
+    </style>
+
+    <!-- 14sp medium: names, values, list titles -->
+    <style name="TextAppearance.App.BodyStrong">
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- 17sp medium: card titles -->
+    <style name="TextAppearance.App.Title">
+        <item name="android:textSize">@dimen/app_text_title</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- 20sp bold: screen title in the top bar, the main result -->
+    <style name="TextAppearance.App.Headline">
+        <item name="android:textSize">@dimen/app_text_headline</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 28sp bold: one big thing per screen (Home greeting, the recognised sign) -->
+    <style name="TextAppearance.App.Display">
+        <item name="android:textSize">@dimen/app_text_display</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 11sp bold ALL CAPS, secondary colour: "MODEL", "SENSORS" -->
+    <style name="TextAppearance.App.Label">
+        <item name="android:textSize">@dimen/app_text_label</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textColor">@color/app_sel_text_secondary</item>
+    </style>
+
+    <!-- 15sp medium, no caps: text of buttons -->
+    <style name="TextAppearance.App.Button">
+        <item name="android:textSize">@dimen/app_text_button</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <!-- 14sp monospace: live numbers (flex / IMU values, fps) that must not jiggle -->
+    <style name="TextAppearance.App.Mono">
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <!-- ===================== Screen frame ===================== -->
+
+    <!-- Root view of a screen (ScrollView / LinearLayout): page colour + page padding.
+         Keep the activity's own window-insets listener; it adds to this padding. -->
+    <style name="App.Screen">
+        <item name="android:background">@color/app_bg</item>
+        <item name="android:padding">@dimen/app_screen_padding</item>
+        <item name="android:clipToPadding">false</item>
+    </style>
+
+    <!-- Horizontal LinearLayout at the top of a screen. Sets layout_height (56dp). -->
+    <style name="App.TopBar">
+        <item name="android:layout_height">@dimen/app_top_bar_height</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <!-- Screen title TextView inside App.TopBar. Give it layout_width="0dp" + layout_weight="1". -->
+    <style name="App.TopBar.Title" parent="App">
+        <item name="android:layout_marginStart">@dimen/app_space_xs</item>
+        <item name="android:textAppearance">@style/TextAppearance.App.Headline</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <!-- 48x48 back button. Works on an ImageView (android:src="@drawable/app_ic_back") and on the
+         old TextView with text "←". Sets layout_width and layout_height. -->
+    <style name="App.BackButton">
+        <item name="android:layout_width">@dimen/app_touch_min</item>
+        <item name="android:layout_height">@dimen/app_touch_min</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:textColor">@color/app_text</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:contentDescription">@string/app_back</item>
+    </style>
+
+    <!-- ===================== Containers ===================== -->
+
+    <!-- White (dark: raised) rounded box with a hairline. Any ViewGroup or TextView. -->
+    <style name="App.Card">
+        <item name="android:background">@drawable/app_card</item>
+        <item name="android:padding">@dimen/app_card_padding</item>
+    </style>
+
+    <!-- A card that is one big button (Home menu entry, model picker): ripple, min height 64dp. -->
+    <style name="App.Card.Clickable">
+        <item name="android:background">@drawable/app_card_click</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:minHeight">@dimen/app_card_min_height</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <!-- Status chip container: dot + title on the first line, status text (up to 2 lines) below.
+         See layout/app_status_chip.xml. Vertical LinearLayout. -->
+    <style name="App.Chip">
+        <item name="android:background">@drawable/app_card</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">@dimen/app_chip_padding</item>
+        <item name="android:minHeight">@dimen/app_card_min_height</item>
+    </style>
+
+    <!-- The 8dp dot of a status chip. Sets layout size. Colour: backgroundTintList. -->
+    <style name="App.Chip.Dot" parent="App">
+        <item name="android:layout_width">@dimen/app_dot_size</item>
+        <item name="android:layout_height">@dimen/app_dot_size</item>
+        <item name="android:background">@drawable/app_dot</item>
+    </style>
+
+    <!-- Title of a status chip ("Camera"): one line -->
+    <style name="App.Chip.Title" parent="App">
+        <item name="android:textAppearance">@style/TextAppearance.App.BodyStrong</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <!-- Status line of a status chip ("no permission · ignored"): wraps to 2 lines -->
+    <style name="App.Chip.Status" parent="App">
+        <item name="android:textAppearance">@style/TextAppearance.App.Caption</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:breakStrategy">simple</item>
+    </style>
+
+    <!-- 1dp horizontal line between rows of a card. Sets layout_height. -->
+    <style name="App.Divider">
+        <item name="android:layout_height">@dimen/app_stroke_width</item>
+        <item name="android:background">@color/app_stroke</item>
+    </style>
+
+    <!-- Small ALL-CAPS heading above a card or group ("SENSORS") -->
+    <style name="App.SectionLabel">
+        <item name="android:textAppearance">@style/TextAppearance.App.Label</item>
+        <item name="android:layout_marginTop">@dimen/app_space_l</item>
+        <item name="android:layout_marginBottom">@dimen/app_space_s</item>
+        <item name="android:paddingStart">@dimen/app_space_xs</item>
+        <item name="android:paddingEnd">@dimen/app_space_xs</item>
+    </style>
+
+    <!-- Inline message boxes: TextView (or a row) with a tinted background -->
+    <style name="App.Banner">
+        <item name="android:textAppearance">@style/TextAppearance.App.Body</item>
+        <item name="android:padding">@dimen/app_space_m</item>
+    </style>
+
+    <style name="App.Banner.Ok">
+        <item name="android:background">@drawable/app_banner_ok</item>
+    </style>
+
+    <style name="App.Banner.Warn">
+        <item name="android:background">@drawable/app_banner_warn</item>
+    </style>
+
+    <style name="App.Banner.Bad">
+        <item name="android:background">@drawable/app_banner_bad</item>
+    </style>
+
+    <!-- ===================== Buttons ===================== -->
+    <!-- Work on <Button> and on a clickable <TextView>. Min height 48dp, pressed + disabled
+         states in the background drawable and the text colour list. -->
+
+    <!-- Base; use one of the children. -->
+    <style name="App.Button">
+        <item name="android:minHeight">@dimen/app_button_height</item>
+        <item name="android:minWidth">64dp</item>
+        <item name="android:paddingStart">@dimen/app_button_padding_h</item>
+        <item name="android:paddingEnd">@dimen/app_button_padding_h</item>
+        <item name="android:paddingTop">@dimen/app_space_xs</item>
+        <item name="android:paddingBottom">@dimen/app_space_xs</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:textAppearance">@style/TextAppearance.App.Button</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- The one main action of a screen or card (Start, Record, Translate) -->
+    <style name="App.Button.Primary">
+        <item name="android:background">@drawable/app_btn_primary</item>
+        <item name="android:textColor">@color/app_sel_on_accent</item>
+    </style>
+
+    <!-- Other actions next to or below a primary one (Calibrate, Flip camera, Export) -->
+    <style name="App.Button.Secondary">
+        <item name="android:background">@drawable/app_btn_secondary</item>
+        <item name="android:textColor">@color/app_sel_accent_text</item>
+    </style>
+
+    <!-- Actions that lose data (Delete take, Discard, Clear all) -->
+    <style name="App.Button.Destructive">
+        <item name="android:background">@drawable/app_btn_destructive</item>
+        <item name="android:textColor">@color/app_sel_on_bad</item>
+    </style>
+
+    <!-- Low-emphasis action with no box ("Change", "Details", dialog-like links) -->
+    <style name="App.Button.Text">
+        <item name="android:background">@drawable/app_btn_text</item>
+        <item name="android:textColor">@color/app_sel_accent_text</item>
+        <item name="android:paddingStart">@dimen/app_space_m</item>
+        <item name="android:paddingEnd">@dimen/app_space_m</item>
+    </style>
+
+    <!-- Button drawn over the black stage (Flip camera): translucent pill, white text -->
+    <style name="App.Button.Stage">
+        <item name="android:background">@drawable/app_stage_pill</item>
+        <item name="android:textColor">@color/app_stage_text</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <!-- ===================== Segmented control ===================== -->
+
+    <!-- Horizontal LinearLayout holding 2-4 App.Segment.Item. Sets layout_height (48dp). -->
+    <style name="App.Segment">
+        <item name="android:layout_height">@dimen/app_segment_height</item>
+        <item name="android:background">@drawable/app_segment_bg</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:padding">@dimen/app_segment_padding</item>
+    </style>
+
+    <!-- One option (TextView). Mark the chosen one with view.isSelected = true; background and
+         text colour follow. Sets layout_height (match_parent); give it a width or a weight. -->
+    <style name="App.Segment.Item" parent="App">
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:minWidth">@dimen/app_touch_min</item>
+        <item name="android:paddingStart">@dimen/app_space_m</item>
+        <item name="android:paddingEnd">@dimen/app_space_m</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">@drawable/app_segment_item</item>
+        <item name="android:textAppearance">@style/TextAppearance.App.BodyStrong</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/app_sel_segment_text</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <!-- ===================== Inputs ===================== -->
+
+    <!-- androidx.appcompat.widget.SwitchCompat with a short label, e.g. in the top bar -->
+    <style name="App.Switch">
+        <item name="android:minHeight">@dimen/app_touch_min</item>
+        <item name="android:textAppearance">@style/TextAppearance.App.Body</item>
+        <item name="android:textColor">@color/app_sel_text</item>
+        <item name="switchPadding">@dimen/app_space_m</item>
+    </style>
+
+    <!-- Full-width settings row: label on the left, switch on the right. Sets layout_width. -->
+    <style name="App.Switch.Row">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:minHeight">@dimen/app_button_height_large</item>
+    </style>
+
+    <!-- EditText in a rounded outline (accent outline when focused) -->
+    <style name="App.Input">
+        <item name="android:background">@drawable/app_input</item>
+        <item name="android:minHeight">@dimen/app_touch_min</item>
+        <item name="android:paddingStart">@dimen/app_space_m</item>
+        <item name="android:paddingEnd">@dimen/app_space_m</item>
+        <item name="android:paddingTop">@dimen/app_space_s</item>
+        <item name="android:paddingBottom">@dimen/app_space_s</item>
+        <item name="android:textAppearance">@style/TextAppearance.App.Body</item>
+        <item name="android:textColor">@color/app_sel_text</item>
+        <item name="android:textColorHint">@color/app_idle</item>
+    </style>
+
+    <!-- Horizontal ProgressBar on a card. Sets layout_height (6dp). -->
+    <style name="App.Progress" parent="Widget.AppCompat.ProgressBar.Horizontal">
+        <item name="android:layout_height">@dimen/app_progress_height</item>
+        <item name="android:progressDrawable">@drawable/app_progress</item>
+        <item name="android:minHeight">@dimen/app_progress_height</item>
+        <item name="android:maxHeight">@dimen/app_progress_height</item>
+    </style>
+</resources>

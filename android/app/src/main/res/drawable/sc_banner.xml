@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sensor check: the instruction banner shown while a test or a calibration runs -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/app_accent_container" />
+    <corners android:radius="@dimen/app_radius_m" />
+</shape>

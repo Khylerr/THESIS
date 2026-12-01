@@ -1,32 +1,29 @@
 package com.aisla.app
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import com.aisla.core.FlexCalibration
+import com.aisla.core.FlexCalibrator
 import com.aisla.core.HandPicker
 import com.aisla.core.Normalizer
 import com.aisla.core.PyFormat
 import com.aisla.core.Quality
+import com.aisla.core.SensorCheck
 import com.aisla.core.Stats
 import com.aisla.core.SyncedRow
 import com.aisla.core.TakeRecorder
@@ -62,8 +59,16 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var overlay: OverlayView
     private lateinit var bigText: TextView
-    private lateinit var lights: TextView
-    private lateinit var gloveText: TextView
+    private lateinit var stageNote: TextView
+    private lateinit var detailsText: TextView
+    private lateinit var btnDetails: Button
+    private lateinit var reviewRow: View
+    private lateinit var chipCamera: View
+    private lateinit var chipHand: View
+    private lateinit var chipGlove: View
+    private lateinit var chipCal: View
+    private lateinit var chipSync: View
+    private lateinit var chipSpeed: View
     private lateinit var info: TextView
     private lateinit var editSigner: EditText
     private lateinit var editSigns: EditText
@@ -114,8 +119,16 @@ class MainActivity : AppCompatActivity() {
         set(v) {
             AppSession.flexCal = v
         }
-    private var calibrating = false
+    /** The running open hand / fist routine (shared FlexCalibrator), stepped by the 100 ms ticker. */
+    private var calRun: FlexCalibrator? = null
+    private val calibrating: Boolean get() = calRun != null
     private var rttStarted = false
+
+    // ---- display only (main thread) ----
+    private var detailsOpen = false
+    private var tickCount = 0
+    private var camPermission = false
+    private var btPermission = false
 
     private class TakeInfo(
         val signer: String, val sign: String, val rep: Int, val gloveHand: String, val banner: String,
@@ -140,17 +153,25 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         // Android 15+ draws the app behind the status/navigation bars: keep the UI clear of them
-        val root = findViewById<View>(R.id.root)
-        val pad = root.paddingLeft
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(pad + bars.left, pad + bars.top, pad + bars.right, pad + bars.bottom)
-            insets
-        }
+        Ui.applySystemBarInsets(findViewById(R.id.root))
+        Ui.setUpTopBar(this, "Record data")
+        findViewById<View>(R.id.appBack).setOnClickListener { goBack() }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = goBack()
+        })
+        findViewById<View>(R.id.stage).clipToOutline = true
         overlay = findViewById(R.id.overlay)
         bigText = findViewById(R.id.bigText)
-        lights = findViewById(R.id.lights)
-        gloveText = findViewById(R.id.gloveText)
+        stageNote = findViewById(R.id.stageNote)
+        detailsText = findViewById(R.id.detailsText)
+        btnDetails = findViewById(R.id.btnDetails)
+        reviewRow = findViewById(R.id.reviewRow)
+        chipCamera = findViewById(R.id.chipCamera)
+        chipHand = findViewById(R.id.chipHand)
+        chipGlove = findViewById(R.id.chipGlove)
+        chipCal = findViewById(R.id.chipCal)
+        chipSync = findViewById(R.id.chipSync)
+        chipSpeed = findViewById(R.id.chipSpeed)
         info = findViewById(R.id.info)
         editSigner = findViewById(R.id.editSigner)
         editSigns = findViewById(R.id.editSigns)
@@ -200,19 +221,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        findViewById<Button>(R.id.btnInference).setOnClickListener {
-            if (recorder.active || pending != null || calibrating) {
-                showInfo("Finish the current take / calibration first.")
-            } else {
-                startActivity(Intent(this, InferenceActivity::class.java))
-            }
-        }
-        findViewById<Button>(R.id.btnT5).setOnClickListener {
-            if (recorder.active || pending != null || calibrating) {
-                showInfo("Finish the current take / calibration first.")
-            } else {
-                startActivity(Intent(this, T5Activity::class.java))
-            }
+        btnDetails.setOnClickListener {
+            detailsOpen = !detailsOpen
+            detailsText.visibility = if (detailsOpen) View.VISIBLE else View.GONE
+            btnDetails.text = if (detailsOpen) "Hide details" else "Show details"
+            updateLights()
         }
         btnHand.setOnClickListener {
             val hand = if (btnHand.text == "Right") "Left" else "Right"
@@ -222,6 +235,15 @@ class MainActivity : AppCompatActivity() {
 
         permissionLauncher.launch((listOf(Manifest.permission.CAMERA) + bluetoothPermissions()).toTypedArray())
         ui.post(ticker)
+    }
+
+    /** Top-bar back and the system back: Home is the previous screen. Refused while a take or calibration runs. */
+    private fun goBack() {
+        if (recorder.active || pending != null || calibrating) {
+            showInfo("Finish the current take / calibration first.")
+        } else {
+            finish()
+        }
     }
 
     private fun bluetoothPermissions(): List<String> =
@@ -241,7 +263,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Back from the Inference screen (which took the camera): take the camera again. */
+    /** Back in front after another screen took the camera: take the camera again. */
     override fun onStart() {
         super.onStart()
         if (tracker != null) camera.start()
@@ -250,7 +272,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         ui.removeCallbacksAndMessages(null)
-        if (isFinishing) glove.stop()   // the glove connection belongs to the app (AppSession)
+        // the glove connection belongs to the app (AppSession): Home and the other screens keep using it
         camera.executor.execute {
             tracker?.close()
             tracker = null
@@ -351,7 +373,7 @@ class MainActivity : AppCompatActivity() {
         val cal = flexCal
         if (calibrating) return
         if (cal == null || !flexCalValid(cal)) {
-            showInfo("Calibrate the glove first: press Cal (open hand, then fist).")
+            showInfo("Calibrate the glove first: press Calibrate (open hand, then fist).")
             return
         }
         val signer = editSigner.text.toString().trim()
@@ -513,76 +535,105 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ glove calibration (main thread)
     private fun flexCalValid(c: AppSession.StoredCal) = c.connectionId == glove.connectionId && c.gloveStatus == glove.calibration
 
-    /** Open hand (also re-zeroes the glove) for HOLD_SEC, then a fist; averages the last AVG_SEC of each. */
+    /**
+     * Open hand (also re-zeroes the glove), then a fist, each held HOLD_SEC; the last AVG_SEC of each
+     * is averaged. The routine itself is the shared FlexCalibrator (core), stepped by the ticker.
+     */
     private fun runFlexCalibration() {
         if (calibrating || recorder.active || pending != null) return
         if (!glove.connected) {
             showInfo("Glove not connected.")
             return
         }
-        calibrating = true
         btnStart.isEnabled = false
         glove.sendCommand("CAL")
-        holdPose("OPEN hand: fingers straight, flat, still") { open ->
-            holdPose("Make a TIGHT FIST and hold it") { closed ->
-                calibrating = false
-                btnStart.isEnabled = true
-                bigText.text = ""
-                try {
-                    val c = FlexCalibration.fromSamples(open, closed)
-                    flexCal = AppSession.StoredCal(c, LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")),
-                        glove.connectionId, glove.calibration)
-                    showInfo("Glove calibrated. Fist minus open (ADC counts): " +
-                        (0 until 5).joinToString(" ") { "F${it + 1} ${PyFormat.pyFixed(c.closed[it] - c.open[it], 0)}" })
-                } catch (e: IllegalArgumentException) {
-                    flexCal = null
-                    showInfo("Glove calibration FAILED: ${e.message}")
-                }
-            }
+        calRun = FlexCalibrator()
+        stepCalibration()
+    }
+
+    /** Every 100 ms while a calibration runs: prompt + countdown, and the result at the end. */
+    private fun stepCalibration() {
+        val c = calRun ?: return
+        c.tick(GloveBle.nowSec(), glove.connected, glove::recent, glove.latest()?.t)
+        if (!c.finished) {
+            val note = if (c.phase == FlexCalibrator.Phase.WAIT_ZERO) c.instruction
+            else "${c.instruction}\nhold still: ${PyFormat.pyFixed(c.secondsLeft, 1)} s"
+            if (stageNote.text.toString() != note) stageNote.text = note
+            stageNote.visibility = View.VISIBLE
+            return
+        }
+        calRun = null
+        btnStart.isEnabled = true
+        stageNote.visibility = View.GONE
+        stageNote.text = ""
+        val fc = c.result
+        if (fc != null) {
+            flexCal = AppSession.StoredCal(fc, LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")),
+                glove.connectionId, glove.calibration)
+            showInfo("Glove calibrated. Fist minus open (ADC counts): " +
+                (0 until 5).joinToString(" ") { "F${it + 1} ${PyFormat.pyFixed(fc.closed[it] - fc.open[it], 0)}" })
+        } else {
+            flexCal = null
+            showInfo("Glove calibration FAILED: ${c.failureReason}")
         }
     }
 
-    private fun holdPose(prompt: String, then: (List<DoubleArray>) -> Unit) {
-        val tEnd = SystemClock.elapsedRealtime() + (FlexCalibration.HOLD_SEC * 1000).toLong()
-        val tick = object : Runnable {
-            override fun run() {
-                val left = (tEnd - SystemClock.elapsedRealtime()) / 1000.0
-                if (left > 0) {
-                    bigText.text = "$prompt\nhold still: ${PyFormat.pyFixed(left, 1)} s"
-                    ui.postDelayed(this, 100)
-                } else {
-                    then(glove.recent(FlexCalibration.AVG_SEC).map { it.values })
-                }
-            }
-        }
-        ui.post(tick)
+    /** Tests only: a calibration is running (no "CAL" is sent; the next tick ends it if there is no glove). */
+    @VisibleForTesting
+    internal fun testBeginCalibration() {
+        btnStart.isEnabled = false
+        calRun = FlexCalibrator()
     }
 
     private fun showInfo(text: String) {
         info.text = text
     }
 
-    // ------------------------------------------------------------------ status lights (main thread)
+    // ------------------------------------------------------------------ status chips + details (main thread)
     private val ticker = object : Runnable {
         override fun run() {
+            stepCalibration()
+            updateButtons()
             updateLights()
             ui.postDelayed(this, 100)
         }
     }
 
+    /** One main button per state: Start take, or Keep (with Redo next to it) while a take is reviewed. */
+    private fun updateButtons() {
+        val review = pending != null
+        val startVis = if (review) View.GONE else View.VISIBLE
+        val reviewVis = if (review) View.VISIBLE else View.GONE
+        if (btnStart.visibility != startVis) btnStart.visibility = startVis
+        if (reviewRow.visibility != reviewVis) reviewRow.visibility = reviewVis
+    }
+
+    /** Sets a status chip, only when something changed (this runs ten times a second). */
+    private fun chip(view: View, title: String, status: String, level: SensorCheck.Level) {
+        val key = "$level|$status"
+        if (view.tag == key) return
+        view.tag = key
+        Ui.bindChip(view, title, status, level)
+    }
+
+    private fun granted(permission: String) =
+        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
     private fun updateLights() {
         val now = GloveBle.nowSec()
-        val sb = SpannableStringBuilder()
-        fun light(color: Int, label: String, detail: String) {
-            val start = sb.length
-            sb.append("● ")
-            sb.setSpan(ForegroundColorSpan(color), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.append(label.padEnd(7)).append(detail).append('\n')
+        if (tickCount++ % 10 == 0) {   // only changes the wording of the Camera / Glove chips
+            camPermission = granted(Manifest.permission.CAMERA)
+            btPermission = bluetoothPermissions().all { granted(it) }
         }
-        val green = Color.rgb(60, 180, 60)
-        val yellow = Color.rgb(230, 170, 0)
-        val red = Color.rgb(220, 50, 50)
-        val grey = Color.GRAY
+        // the old green / yellow / red / grey lights
+        val green = SensorCheck.Level.OK
+        val yellow = SensorCheck.Level.WARN
+        val red = SensorCheck.Level.BAD
+        val grey = SensorCheck.Level.UNKNOWN
+        val sb = StringBuilder()   // Details card: the full lines of the old status block
+        fun detail(label: String, text: String) {
+            sb.append(label.padEnd(8)).append(text).append('\n')
+        }
 
         val ts = synchronized(statsLock) { frameTimes.filter { it >= now - 1.0 } }
         val pm = synchronized(statsLock) { procMs.toList() }
@@ -591,70 +642,113 @@ class MainActivity : AppCompatActivity() {
         val cm = synchronized(statsLock) { convertMsQ.toDoubleArray() }
         val mm = synchronized(statsLock) { mediapipeMsQ.toDoubleArray() }
         val fps = if (ts.size > 2) (ts.size - 1) / (ts.last() - ts.first()) else 0.0
-        light(if (fps >= Quality.MIN_FPS) green else if (fps > 0) yellow else red, "CAMERA",
-            "${PyFormat.pyFixed(fps, 1)} fps  ${imageSize.first}x${imageSize.second}" +
-                (if (camera.lastError.isNotEmpty()) "  ${camera.lastError}" else ""))
-        light(if (handOk) green else red, "HAND", "${btnHand.text} hand " + if (handOk) "tracked" else "NOT FOUND")
+        chip(chipCamera, "Camera",
+            when {
+                fps > 0 -> "${PyFormat.pyFixed(fps, 1)} fps"
+                !camPermission -> "no permission"
+                camera.lastError.isNotEmpty() -> "camera error"
+                else -> "no frames"
+            },
+            if (fps >= Quality.MIN_FPS) green else if (fps > 0) yellow else red)
+        detail("CAMERA", "${PyFormat.pyFixed(fps, 1)} fps  ${imageSize.first}x${imageSize.second}" +
+            (if (camera.lastError.isNotEmpty()) "  ${camera.lastError}" else ""))
+        chip(chipHand, "Hand", "${btnHand.text} hand " + (if (handOk) "tracked" else "not found"), if (handOk) green else red)
+        detail("HAND", "${btnHand.text} hand " + if (handOk) "tracked" else "NOT FOUND")
 
         val last = glove.latest()
         val age = last?.let { (now - it.t) * 1000 }
         val hz = glove.rateHz()
+        val rec = glove.recent(1.0)
+        // the old IMU light: grey = no samples, yellow = all zeros, green = OK
+        val imuZeros = rec.isNotEmpty() && rec.all { s -> (5 until 11).all { s.values[it] == 0.0 } }
         val gloveRed: Boolean
         if (!glove.connected) {
             gloveRed = true
-            light(red, "GLOVE", "${glove.state} ${glove.lastError}")
+            chip(chipGlove, "Glove", when {
+                !btPermission -> "no permission"
+                glove.state == "waiting for Bluetooth" -> "Bluetooth is off"
+                glove.state == "scanning" -> "looking for the glove"
+                glove.state.startsWith("connecting") || glove.state == "negotiating" -> "connecting"
+                else -> "not connected"
+            }, red)
+            detail("GLOVE", "${glove.state} ${glove.lastError}")
         } else if (age == null || age > 500) {
             gloveRed = true
-            light(red, "GLOVE", "connected, NO DATA")
+            chip(chipGlove, "Glove", "connected, no data", red)
+            detail("GLOVE", "connected, NO DATA")
         } else {
             gloveRed = false
-            light(if (hz >= Quality.MIN_GLOVE_HZ) green else yellow, "GLOVE",
-                "${PyFormat.pyFixed(hz, 0)} Hz   last ${PyFormat.pyFixed(age, 0)} ms ago")
+            chip(chipGlove, "Glove", "${PyFormat.pyFixed(hz, 0)} Hz" + (if (imuZeros) " · no motion data" else ""),
+                if (hz >= Quality.MIN_GLOVE_HZ) green else yellow)
+            detail("GLOVE", "${PyFormat.pyFixed(hz, 0)} Hz   last ${PyFormat.pyFixed(age, 0)} ms ago")
         }
         // live glove values (same units as the CSV): flex counts, accel m/s^2, gyro rad/s
         if (last != null && !gloveRed) {
             val v = last.values
-            sb.append("  flex  ").append((0 until 5).joinToString(" ") { "F${it + 1}:${PyFormat.pyFixed(v[it], 0).padStart(5)}" }).append('\n')
-            sb.append("  acc   ").append((5 until 8).joinToString(" ") { PyFormat.pyFixed(v[it], 2).padStart(6) })
-                .append("   gyro ").append((8 until 11).joinToString(" ") { PyFormat.pyFixed(v[it], 2).padStart(6) }).append('\n')
+            sb.append("  flex  ").append((0 until 5).joinToString(" ") { PyFormat.pyFixed(v[it], 0).padStart(5) }).append("  (F1..F5)\n")
+            sb.append("  acc   ").append((5 until 8).joinToString(" ") { PyFormat.pyFixed(v[it], 2).padStart(6) }).append('\n')
+            sb.append("  gyro  ").append((8 until 11).joinToString(" ") { PyFormat.pyFixed(v[it], 2).padStart(6) }).append('\n')
         }
         val fc = flexCal
         when {
-            calibrating -> light(yellow, "FLEXCAL", "calibrating...")
-            fc == null -> light(red, "FLEXCAL", "NOT DONE: press Cal (open hand, then fist)")
-            !flexCalValid(fc) -> light(red, "FLEXCAL", "glove reconnected/re-zeroed: press Cal again")
-            else -> light(green, "FLEXCAL", "OK  fist-open " + (0 until 5).joinToString(" ") {
-                "F${it + 1}:${PyFormat.pyFixed(fc.cal.closed[it] - fc.cal.open[it], 0)}" })
+            calibrating -> {
+                chip(chipCal, "Calibration", "calibrating…", yellow)
+                detail("FLEXCAL", "calibrating...")
+            }
+            fc == null -> {
+                chip(chipCal, "Calibration", "not done, press Calibrate", red)
+                detail("FLEXCAL", "NOT DONE: press Calibrate (open hand, then fist)")
+            }
+            !flexCalValid(fc) -> {
+                chip(chipCal, "Calibration", "redo, glove reconnected", red)
+                detail("FLEXCAL", "glove reconnected/re-zeroed: press Calibrate again")
+            }
+            else -> {
+                chip(chipCal, "Calibration", "done", green)
+                detail("FLEXCAL", "OK  fist-open " + (0 until 5).joinToString(" ") {
+                    PyFormat.pyFixed(fc.cal.closed[it] - fc.cal.open[it], 0)
+                } + "  (F1..F5)")
+            }
         }
-        val rec = glove.recent(1.0)
         when {
-            rec.isEmpty() -> light(grey, "IMU", "-")
-            rec.all { s -> (5 until 11).all { s.values[it] == 0.0 } } -> light(yellow, "IMU", "no data (all zeros: MPU missing?)")
-            else -> light(green, "IMU", "OK")
+            rec.isEmpty() -> detail("IMU", "-")
+            imuZeros -> detail("IMU", "no data (all zeros: MPU missing?)")
+            else -> detail("IMU", "OK")
         }
         if (sm.isNotEmpty() && !gloveRed) {
             val worst = sm.maxOf { Math.abs(it) }
             val tol = SYNC_TOLERANCE_SEC * 1000
-            light(if (worst <= tol) green else if (worst <= 100) yellow else red, "SYNC",
-                "frame-glove gap ${PyFormat.pyFixed(Stats.median(sm.toDoubleArray()), 0)} ms (max ${PyFormat.pyFixed(worst, 0)})")
+            val med = PyFormat.pyFixed(Stats.median(sm.toDoubleArray()), 0)
+            chip(chipSync, "Sync", "gap $med ms (max ${PyFormat.pyFixed(worst, 0)})",
+                if (worst <= tol) green else if (worst <= 100) yellow else red)
+            detail("SYNC", "frame-glove gap $med ms (max ${PyFormat.pyFixed(worst, 0)})")
         } else {
-            light(red, "SYNC", "no glove data")
+            chip(chipSync, "Sync", "no glove data", red)
+            detail("SYNC", "no glove data")
         }
         if (pm.isNotEmpty()) {
             val med = Stats.median(pm.toDoubleArray())
-            light(if (med <= Quality.MAX_VISION_MS) green else if (med <= VISION_BUDGET_MS) yellow else red, "SPEED",
-                "${PyFormat.pyFixed(med, 1)} ms/frame (max ${PyFormat.pyFixed(pm.max(), 0)})  " +
-                    "headroom ${PyFormat.pyFixed(VISION_BUDGET_MS - med, 0)} ms" + if (sk > 0) "  $sk skipped" else "")
+            chip(chipSpeed, "Speed", "${PyFormat.pyFixed(med, 1)} ms/frame" + (if (sk > 0) " · $sk skipped" else ""),
+                if (med <= Quality.MAX_VISION_MS) green else if (med <= VISION_BUDGET_MS) yellow else red)
+            detail("SPEED", "${PyFormat.pyFixed(med, 1)} ms/frame (max ${PyFormat.pyFixed(pm.max(), 0)})")
+            sb.append("  headroom ${PyFormat.pyFixed(VISION_BUDGET_MS - med, 0)} ms" + (if (sk > 0) "  $sk skipped" else "")).append('\n')
             if (cm.isNotEmpty() && mm.isNotEmpty()) {
                 sb.append("  = convert ${PyFormat.pyFixed(Stats.median(cm), 1)} ms + MediaPipe ")
                     .append(PyFormat.pyFixed(Stats.median(mm), 1)).append(" ms + rest\n")
             }
         } else {
-            light(grey, "SPEED", "-")
+            chip(chipSpeed, "Speed", "no frames yet", grey)
+            detail("SPEED", "-")
         }
-        lights.text = sb
-        gloveText.text = "Glove: " + if (glove.connected) "connected (BLE)" +
-            (if (glove.lastStatus.isNotEmpty()) " · ${glove.lastStatus}" else "") else glove.state
+        detail("LINK", if (glove.connected) "connected (BLE)" +
+            (if (glove.lastStatus.isNotEmpty()) " · ${glove.lastStatus}" else "") else glove.state)
+        val r = rtt
+        detail("RTT", if (r == null) "not measured yet"
+        else "median ${r["median_ms"]} ms, p95 ${r["p95_ms"]} ms (${r["n"]}/${r["sent"]} replies)")
+        if (detailsOpen) {
+            val text = sb.toString().trimEnd()
+            if (detailsText.text.toString() != text) detailsText.text = text
+        }
 
         if (glove.connected && !rttStarted) {   // once per session, like the desktop recorder
             rttStarted = true

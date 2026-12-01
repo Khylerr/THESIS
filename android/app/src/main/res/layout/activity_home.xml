@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home: logo, glove status, the four things the app does. Scrolls on a short phone. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/homeRoot"
+    style="@style/App.Screen"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+<LinearLayout
+    android:id="@+id/homeContent"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- logo + name -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_s"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="@dimen/app_card_min_height"
+            android:layout_height="@dimen/app_card_min_height"
+            android:contentDescription="AISL-A logo"
+            android:src="@drawable/ic_launcher_legacy" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/app_space_m"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/homeTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="AISL-A"
+                android:textAppearance="@style/TextAppearance.App.Display" />
+
+            <TextView
+                android:id="@+id/homeTagline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Filipino Sign Language recognition · camera + glove"
+                android:textAppearance="@style/TextAppearance.App.Body.Secondary" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- glove status strip -->
+    <LinearLayout
+        android:id="@+id/homeGloveCard"
+        style="@style/App.Card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_l"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/homeGloveDot"
+            style="@style/App.Chip.Dot" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/app_space_m"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/homeGloveStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Looking for the glove…"
+                android:textAppearance="@style/TextAppearance.App.BodyStrong" />
+
+            <TextView
+                android:id="@+id/homeGloveCal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Not calibrated yet"
+                android:textAppearance="@style/TextAppearance.App.Caption" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/homeGloveAllow"
+            style="@style/App.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/app_space_s"
+            android:text="Allow"
+            android:contentDescription="Allow Bluetooth for the glove"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- the four entries -->
+    <include
+        android:id="@+id/homeCardTranslate"
+        layout="@layout/home_entry_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_l" />
+
+    <include
+        android:id="@+id/homeCardSensors"
+        layout="@layout/home_entry_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_s" />
+
+    <include
+        android:id="@+id/homeCardRecord"
+        layout="@layout/home_entry_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_s" />
+
+    <include
+        android:id="@+id/homeCardT5"
+        layout="@layout/home_entry_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_s" />
+
+    <!-- pushes the version to the bottom on a tall phone -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/homeVersion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_l"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.App.Caption" />
+</LinearLayout>
+</ScrollView>
