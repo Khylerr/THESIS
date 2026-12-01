@@ -202,9 +202,8 @@ class SensorCheckScreenTest {
             assertEquals(View.VISIBLE, inRow(a, id, R.id.scNote).visibility)
             assertEquals("Calibrate the whole glove first", rowText(a, id, R.id.scNote))
         }
-        assertEquals("thumb", SensorCheckRunner.FINGER_NAMES[0])
-        assertEquals("pinky", SensorCheckRunner.FINGER_NAMES[4])
-        assertTrue(text(a, R.id.scMapping), text(a, R.id.scMapping).contains("assumption"))
+        assertEquals(listOf("pinky", "ring", "index", "middle", "thumb"), SensorCheckRunner.FINGER_NAMES)
+        assertTrue(text(a, R.id.scMapping), text(a, R.id.scMapping).contains("F1 pinky, F2 ring, F3 index, F4 middle, F5 thumb"))
         assertEquals("Not tested", status(a, R.id.scRowAcc))
         assertEquals("Not tested", status(a, R.id.scRowGyro))
         assertEquals("Not tested", status(a, R.id.scRowHand))
@@ -226,11 +225,11 @@ class SensorCheckScreenTest {
         assertTrue(a.runner.running)
         assertEquals("Cancel", text(a, R.id.scBtnAll))
         assertTrue(visible(a, R.id.scBanner))
-        assertTrue(text(a, R.id.scBannerText), text(a, R.id.scBannerText).contains("THUMB (F1)"))
-        assertTrue(text(a, R.id.scBannerCaption), text(a, R.id.scBannerCaption).contains("assumption"))
+        assertTrue(text(a, R.id.scBannerText), text(a, R.id.scBannerText).contains("PINKY finger (F1)"))
+        assertTrue(text(a, R.id.scBannerCaption), text(a, R.id.scBannerCaption).contains("bar is the one that moves"))
         shot(a, "sc_03_test_everything_running")
         idle(3000)
-        assertTrue(text(a, R.id.scBannerText), text(a, R.id.scBannerText).contains("INDEX finger (F2)"))
+        assertTrue(text(a, R.id.scBannerText), text(a, R.id.scBannerText).contains("RING finger (F2)"))
         runTests(a, fake)
 
         for (id in allRowIds) assertEquals("row ${a.resources.getResourceEntryName(id)}", "Working", status(a, id))
@@ -264,8 +263,8 @@ class SensorCheckScreenTest {
         for (part in listOf(
             "AISL-A sensor check", "Phone: ${Build.MANUFACTURER} ${Build.MODEL}", "Glove: connected, 50 Hz",
             "Summary: F3 not moving · everything else OK",
-            "[OK] Glove link: Working.", "[OK] F1 (thumb): Working.", "[OK] F2 (index): Working.",
-            "[BAD] F3 (middle): Not moving.", "[OK] F4 (ring): Working.", "[OK] F5 (pinky): Working.",
+            "[OK] Glove link: Working.", "[OK] F1 (pinky): Working.", "[OK] F2 (ring): Working.",
+            "[BAD] F3 (index): Not moving.", "[OK] F4 (middle): Working.", "[OK] F5 (thumb): Working.",
             "[OK] Accelerometer: Working.", "[OK] Gyroscope: Working.", "[OK] Camera: Working.", "[OK] Hand tracking: Working.",
         )) assertTrue("share text misses \"$part\":\n$share", share.contains(part))
         assertTrue(share, Regex("""\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}""").containsMatchIn(share))
@@ -277,7 +276,7 @@ class SensorCheckScreenTest {
         val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
         assertEquals(Intent.ACTION_SEND, send.action)
         assertEquals("text/plain", send.type)
-        assertTrue(send.getStringExtra(Intent.EXTRA_TEXT)!!.contains("[BAD] F3 (middle): Not moving."))
+        assertTrue(send.getStringExtra(Intent.EXTRA_TEXT)!!.contains("[BAD] F3 (index): Not moving."))
     }
 
     @Test
