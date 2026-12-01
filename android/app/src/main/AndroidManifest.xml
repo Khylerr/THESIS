@@ -21,32 +21,47 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@android:drawable/ic_menu_camera"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.AislA">
+        <!-- Home: the launcher. Four entries: test a model, sensor check, record data, gloss to sentence -->
         <activity
-            android:name=".MainActivity"
+            android:name=".HomeActivity"
             android:exported="true"
-            android:keepScreenOn="true"
-            android:screenOrientation="portrait"
-            android:windowSoftInputMode="adjustPan">
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- Inference screen: test a trained sign model (opened from the recorder screen) -->
+        <!-- Take recorder (data collection) -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:keepScreenOn="true"
+            android:parentActivityName=".HomeActivity"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustPan" />
+        <!-- Inference screen: test a trained sign model -->
         <activity
             android:name=".InferenceActivity"
             android:exported="false"
-            android:parentActivityName=".MainActivity"
+            android:parentActivityName=".HomeActivity"
             android:screenOrientation="portrait" />
-        <!-- T5 screen: gloss -> sentence only, no glove or camera (opened from the recorder screen) -->
+        <!-- Sensor check: test and calibrate each glove sensor, the camera and hand tracking on their own -->
+        <activity
+            android:name=".SensorCheckActivity"
+            android:exported="false"
+            android:keepScreenOn="true"
+            android:parentActivityName=".HomeActivity"
+            android:screenOrientation="portrait" />
+        <!-- T5 screen: gloss -> sentence only, no glove or camera -->
         <activity
             android:name=".T5Activity"
             android:exported="false"
-            android:parentActivityName=".MainActivity"
+            android:parentActivityName=".HomeActivity"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
     </application>

@@ -3,20 +3,18 @@ package com.aisla.app
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import android.text.style.StyleSpan
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ArrayAdapter
+import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.TextView
@@ -28,12 +26,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.pm.PackageInfoCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import com.aisla.core.FlexCalibration
+import com.aisla.core.FlexCalibrator
 import com.aisla.core.HandPicker
 import com.aisla.core.Normalizer
 import com.aisla.core.Quality
+import com.aisla.core.SensorCheck
 import com.aisla.core.SignDecision
 import com.aisla.core.SignModel
 import com.aisla.core.SignWindow
@@ -94,9 +92,13 @@ class InferenceActivity : AppCompatActivity() {
          * silence counts as "glove gone". (Bug until 2026-11-20: the 0.5 s GLOVE_FRESH_SEC rule
          * was used here and every calibration on this screen stopped at once.)
          */
-        const val CAL_STALL_SEC = 2.5
+        const val CAL_STALL_SEC = FlexCalibrator.STALL_SEC
 
-        /** During a calibration: is the glove really gone? lastSampleAgeSec = null: never sent anything. */
+        /**
+         * During a calibration: is the glove really gone? lastSampleAgeSec = null: never sent anything.
+         * The shared FlexCalibrator runs the calibration on this screen (since 2026-12-01) and
+         * applies this rule itself; kept as the plain statement of it that InferenceScreenTest checks.
+         */
         fun calibrationLost(connected: Boolean, lastSampleAgeSec: Double?): Boolean =
             !connected || lastSampleAgeSec == null || lastSampleAgeSec > CAL_STALL_SEC
     }
@@ -105,7 +107,11 @@ class InferenceActivity : AppCompatActivity() {
     private enum class Btn { NONE, ALLOW_CAMERA, ALLOW_BLUETOOTH, CALIBRATE, CANCEL_CAL, WAIT, START_TAKE, CANCEL_TAKE, PAUSE, RESUME }
 
     private class TakeState(val tRec0: Double, var submitted: Boolean = false)
-    private class CalState(var phase: Int, var tEndMs: Long, var open: List<DoubleArray>? = null)
+    /** A running open hand / fist calibration: the shared routine + the glove STATUS text when it started. */
+    private class CalState(val routine: FlexCalibrator, val status0: String)
+
+    /** How the "based on" banner of the result card looks (resultBasis.tag = the name in lower case). */
+    internal enum class BasisStyle { NONE, NEUTRAL, WARN, BAD }
 
     private class Inputs(
         val useCam: Boolean, val useGlove: Boolean,
@@ -158,14 +164,17 @@ class InferenceActivity : AppCompatActivity() {
     private lateinit var modelCard: View
     private lateinit var modelTitle: TextView
     private lateinit var modelSubtitle: TextView
-    private lateinit var chipCamera: TextView
-    private lateinit var chipGlove: TextView
-    private lateinit var chipCal: TextView
+    private lateinit var chipCamera: View             // included layout/app_status_chip.xml (Ui.bindChip)
+    private lateinit var chipGlove: View
+    private lateinit var chipCal: View
+    private lateinit var toolsCard: View              // "Test tools": the block switches + timing log
+    private lateinit var btnTools: TextView           // top bar button that opens / closes toolsCard
     private lateinit var switchCamera: SwitchCompat
     private lateinit var resultLabel: TextView
     private lateinit var resultConf: TextView
     private lateinit var resultHint: TextView
     private lateinit var resultDetail: TextView
+    private lateinit var resultTiming: TextView
     private lateinit var resultHeader: View
     private lateinit var resultBasis: TextView
     private lateinit var resultBlock: TextView
@@ -248,13 +257,8 @@ class InferenceActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_inference)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val root = findViewById<View>(R.id.infRoot)
-        val pad = root.paddingLeft
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(pad + b.left, pad + b.top, pad + b.right, pad + b.bottom)
-            insets
-        }
+        Ui.applySystemBarInsets(findViewById(R.id.infRoot))
+        Ui.setUpTopBar(this, "Test a model")           // back = finish(), to the Home screen
         overlay = findViewById(R.id.infOverlay)
         gloveView = findViewById(R.id.gloveView)
         banner = findViewById(R.id.banner)
@@ -271,6 +275,7 @@ class InferenceActivity : AppCompatActivity() {
         resultConf = findViewById(R.id.resultConf)
         resultHint = findViewById(R.id.resultHint)
         resultDetail = findViewById(R.id.resultDetail)
+        resultTiming = findViewById(R.id.resultTiming)
         resultHeader = findViewById(R.id.resultHeader)
         resultBasis = findViewById(R.id.resultBasis)
         resultBlock = findViewById(R.id.resultBlock)
@@ -284,8 +289,30 @@ class InferenceActivity : AppCompatActivity() {
         switchBlockGlove = findViewById(R.id.switchBlockGlove)
         btnAction = findViewById(R.id.btnAction)
         switchTestLog = findViewById(R.id.switchTestLog)
-        sentence = SentenceStrip(this, findViewById(R.id.sentenceCard))
+        val sentenceCard = findViewById<View>(R.id.sentenceCard)
+        sentence = SentenceStrip(this, sentenceCard)
         findViewById<View>(R.id.stage).clipToOutline = true
+        // the glove panel draws below the sentence strip, which lies over the top of the stage
+        sentenceCard.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, _ -> gloveView.topInset = bottom }
+
+        // "Test tools" button in the top bar's trailing slot: opens / closes the card with the switches
+        toolsCard = findViewById(R.id.testTools)
+        btnTools = TextView(this, null, 0, R.style.App_Button_Text).apply {
+            id = R.id.btnTestTools
+            maxLines = 1
+            setOnClickListener { setToolsOpen(toolsCard.visibility != View.VISIBLE) }
+        }
+        findViewById<FrameLayout>(R.id.appTrailing).addView(btnTools, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL))
+        showToolsButton()
+
+        // status chips: the status line always keeps two lines, so the row does not change height
+        for (c in listOf(chipCamera, chipGlove, chipCal)) c.findViewById<TextView>(R.id.chipStatus).minLines = 2
+        // the Fused row is the one the Compare mode is about: tinted
+        cmpRows[2].background = GradientDrawable().apply {
+            setColor(ContextCompat.getColor(this@InferenceActivity, R.color.app_accent_container))
+            cornerRadius = resources.getDimension(R.dimen.app_radius_s)
+        }
 
         glove = AppSession.glove(this)
         camera = CameraPipeline(this, ::onFrame)
@@ -297,7 +324,6 @@ class InferenceActivity : AppCompatActivity() {
         }
         loadModels()
 
-        findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         modelCard.setOnClickListener { pickModel() }
         chipCal.setOnClickListener { if (model?.let { usesGlove(it) } == true) startCalibration() }
         // a robust model runs without a denied permission, so the main button never asks again: the chips do
@@ -315,11 +341,13 @@ class InferenceActivity : AppCompatActivity() {
             blockCam = on
             testLog?.event("block_camera", if (on) "on" else "off")
             showBlockNote()
+            showToolsButton()
         }
         switchBlockGlove.setOnCheckedChangeListener { _, on ->
             blockGlove = on
             testLog?.event("block_glove", if (on) "on" else "off")
             showBlockNote()
+            showToolsButton()
         }
         switchCamera.setOnCheckedChangeListener { _, on ->
             if (on != optCamera) {
@@ -343,7 +371,10 @@ class InferenceActivity : AppCompatActivity() {
         modeTake.setOnClickListener { setMode(Mode.TAKE) }
         modeCompare.setOnClickListener { setMode(Mode.COMPARE) }
         btnAction.setOnClickListener { onAction() }
-        switchTestLog.setOnCheckedChangeListener { _, on -> if (on) startTestLog() else stopTestLog() }
+        switchTestLog.setOnCheckedChangeListener { _, on ->
+            if (on) startTestLog() else stopTestLog()
+            showToolsButton()
+        }
 
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         modeCompare.visibility = if (compareSet != null) View.VISIBLE else View.GONE
@@ -442,7 +473,9 @@ class InferenceActivity : AppCompatActivity() {
                 val v = convertView ?: layoutInflater.inflate(R.layout.item_model, parent, false)
                 val m = models[position]
                 v.findViewById<RadioButton>(R.id.itemRadio).isChecked = m === model
-                v.findViewById<TextView>(R.id.itemTitle).text = m.title
+                // a robust model carries the "Robust" tag instead of the word in its title
+                v.findViewById<TextView>(R.id.itemTitle).text = if (m.robust) m.title.removeSuffix(" (robust)") else m.title
+                v.findViewById<View>(R.id.itemTag).visibility = if (m.robust) View.VISIBLE else View.GONE
                 v.findViewById<TextView>(R.id.itemSubtitle).text =
                     if (m.note.isEmpty()) m.subtitle else "${m.subtitle}\n${m.note}"
                 return v
@@ -471,15 +504,11 @@ class InferenceActivity : AppCompatActivity() {
     /** The mode buttons, the model card and which result views the mode uses. */
     private fun showMode() {
         val modes = listOf(modeLive to (mode == Mode.LIVE), modeTake to (mode == Mode.TAKE), modeCompare to (mode == Mode.COMPARE))
-        for ((v, on) in modes) {
-            if (on) v.setBackgroundResource(R.drawable.inf_segment_on) else v.background = null
-            v.setTextColor(ContextCompat.getColor(this, if (on) R.color.inf_text else R.color.inf_text2))
-            v.isSelected = on
-        }
+        for ((v, on) in modes) v.isSelected = on      // App.Segment.Item: background + text colour follow
         val cmp = mode == Mode.COMPARE
         val single = if (cmp) View.GONE else View.VISIBLE
         resultHeader.visibility = single
-        resultBasis.visibility = single
+        showBasisAndHint()
         bars.visibility = single
         compareBox.visibility = if (cmp) View.VISIBLE else View.GONE
         val m = model ?: return
@@ -541,6 +570,29 @@ class InferenceActivity : AppCompatActivity() {
         gloveView.caption = if (useCam) "Camera not available · glove only" else "Camera is off for this model"
         switchCamera.visibility =
             if (mode != Mode.COMPARE && m.camera == SignModel.Need.OPTIONAL && !m.robust) View.VISIBLE else View.GONE
+        showToolsButton()
+    }
+
+    // ------------------------------------------------------------------ test tools (presentation only)
+    /** Opens / closes the "Test tools" card. The switches in it work the same open or closed. */
+    internal fun setToolsOpen(open: Boolean) {
+        toolsCard.visibility = if (open) View.VISIBLE else View.GONE
+        showToolsButton()
+    }
+
+    /** The top bar button says how many test tools are on, so a closed card hides nothing. */
+    private fun showToolsButton() {
+        val on = listOf(blockCam, blockGlove, switchTestLog.isChecked).count { it }
+        val open = toolsCard.visibility == View.VISIBLE
+        val text = if (on == 0) "Test tools" else "Test tools ($on)"
+        if (btnTools.text.toString() != text) btnTools.text = text
+        btnTools.isSelected = open
+        btnTools.contentDescription = listOf(
+            "Test tools",
+            if (on == 0) "all off" else "$on on",
+            if (switchCamera.visibility == View.VISIBLE) "has the Also use the camera switch" else "",
+            if (open) "tap to hide" else "tap to show",
+        ).filter { it.isNotEmpty() }.joinToString(", ")
     }
 
     private fun startCamera() {
@@ -1120,55 +1172,61 @@ class InferenceActivity : AppCompatActivity() {
         epoch++
         clearResult()
         glove.sendCommand("CAL")   // open-hand pose = the glove's own zero, like the recorder's Cal
-        cal = CalState(0, SystemClock.elapsedRealtime() + (FlexCalibration.HOLD_SEC * 1000).toLong())
+        // the shared routine (core FlexCalibrator): waits for the glove's zeroing pause, then
+        // open hand (HOLD_SEC), then fist (HOLD_SEC)
+        cal = CalState(FlexCalibrator(), glove.lastStatus)
     }
 
     private fun stepCalibration(inp: Inputs) {
         val c = cal ?: return
         setButton(Btn.CANCEL_CAL)
-        val lastSample = glove.latest()
-        if (calibrationLost(glove.connected, lastSample?.let { GloveBle.nowSec() - it.t })) {
-            cal = null
-            progress.visibility = View.INVISIBLE
-            AlertDialog.Builder(this).setTitle("Calibration stopped")
-                .setMessage("No data from the glove for more than ${CAL_STALL_SEC} s. Check that it is on and near the phone, then calibrate again.")
-                .setPositiveButton("OK", null).show()
-            return
+        val r = c.routine
+        // a new STATUS since the CAL was sent (an old "CAL:DONE" must not end the wait early)
+        val status = glove.lastStatus
+        if (status != c.status0) r.onGloveStatus(status)
+        when (r.tick(GloveBle.nowSec(), glove.connected, { glove.recent(it) }, glove.latest()?.t)) {
+            FlexCalibrator.Phase.WAIT_ZERO -> {
+                progress.visibility = View.VISIBLE
+                progress.progress = 0
+                setBanner(r.instruction)
+            }
+            FlexCalibrator.Phase.OPEN, FlexCalibrator.Phase.FIST -> {
+                progress.visibility = View.VISIBLE
+                progress.progress = (r.progress.coerceIn(0.0, 1.0) * 1000).toInt()
+                // "Step 1 of 2: OPEN hand ..." / "Step 2 of 2: TIGHT FIST ...", then the time left
+                setBanner(r.instruction + "\n" + String.format(Locale.US, "%.1f s", r.secondsLeft))
+            }
+            FlexCalibrator.Phase.DONE -> {
+                cal = null
+                progress.visibility = View.INVISIBLE
+                val fc = r.result
+                if (fc != null) {
+                    AppSession.flexCal = AppSession.StoredCal(
+                        fc, LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")),
+                        glove.connectionId, glove.calibration,
+                    )
+                    Toast.makeText(this, "Glove calibrated", Toast.LENGTH_SHORT).show()
+                    testLog?.event("calibration_done")
+                }
+                wasReady = false   // start a fresh window with the new calibration
+            }
+            FlexCalibrator.Phase.FAILED -> {
+                cal = null
+                progress.visibility = View.INVISIBLE
+                if (r.aborted) {
+                    // the glove disconnected or stopped sending: the old calibration is kept
+                    AlertDialog.Builder(this).setTitle("Calibration stopped")
+                        .setMessage(r.failureReason).setPositiveButton("OK", null).show()
+                } else {
+                    // the samples were not usable (FlexCalibration.fromSamples said why)
+                    AppSession.flexCal = null
+                    testLog?.event("calibration_failed", r.failureReason ?: "")
+                    AlertDialog.Builder(this).setTitle("Calibration failed")
+                        .setMessage(r.failureReason).setPositiveButton("OK", null).show()
+                    wasReady = false
+                }
+            }
         }
-        val leftMs = c.tEndMs - SystemClock.elapsedRealtime()
-        val total = FlexCalibration.HOLD_SEC * 1000
-        progress.visibility = View.VISIBLE
-        progress.progress = ((1 - leftMs / total).coerceIn(0.0, 1.0) * 1000).toInt()
-        if (leftMs > 0) {
-            val left = String.format(Locale.US, "%.1f s", leftMs / 1000.0)
-            setBanner(if (c.phase == 0) "Step 1 of 2: OPEN hand\nfingers straight, flat, still\n$left"
-            else "Step 2 of 2: TIGHT FIST\nhold it\n$left")
-            return
-        }
-        val samples = glove.recent(FlexCalibration.AVG_SEC).map { it.values }
-        if (c.phase == 0) {
-            c.open = samples
-            c.phase = 1
-            c.tEndMs = SystemClock.elapsedRealtime() + total.toLong()
-            return
-        }
-        cal = null
-        progress.visibility = View.INVISIBLE
-        try {
-            val fc = FlexCalibration.fromSamples(c.open ?: emptyList(), samples)
-            AppSession.flexCal = AppSession.StoredCal(
-                fc, LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")),
-                glove.connectionId, glove.calibration,
-            )
-            Toast.makeText(this, "Glove calibrated", Toast.LENGTH_SHORT).show()
-            testLog?.event("calibration_done")
-        } catch (e: IllegalArgumentException) {
-            AppSession.flexCal = null
-            testLog?.event("calibration_failed", e.message ?: "")
-            AlertDialog.Builder(this).setTitle("Calibration failed")
-                .setMessage(e.message).setPositiveButton("OK", null).show()
-        }
-        wasReady = false   // start a fresh window with the new calibration
     }
 
     // ------------------------------------------------------------------ main button
@@ -1232,14 +1290,59 @@ class InferenceActivity : AppCompatActivity() {
     private fun clearResult() {
         showingResult = false
         resultLabel.text = "–"
-        resultLabel.setTextColor(ContextCompat.getColor(this, R.color.inf_text2))
+        resultLabel.setTextColor(ContextCompat.getColor(this, R.color.app_text_secondary))
         resultConf.text = ""
-        resultHint.text = ""
+        setHint("")
         resultDetail.text = ""
-        resultBasis.text = ""
+        resultTiming.text = ""
+        setBasis("", BasisStyle.NONE)
         bars.setProbs(null)
         val names = listOf("Vision only", "Glove only", "Fused")
-        for ((i, row) in cmpRows.withIndex()) setCompareRow(row, names[i], "–", "", 0.0, R.color.inf_text2, "")
+        for ((i, row) in cmpRows.withIndex()) setCompareRow(row, names[i], "–", "", 0.0, R.color.app_text_secondary, "")
+    }
+
+    /**
+     * The "based on" banner under the sign: neutral when nothing was lost, the warning banner when
+     * a sensor was lost, the error banner when there is no answer. resultBasis.tag = the style.
+     */
+    private fun setBasis(text: String, style: BasisStyle) {
+        if (resultBasis.text.toString() != text) resultBasis.text = text
+        val tag = style.name.lowercase(Locale.ROOT)
+        if (resultBasis.tag != tag) {
+            resultBasis.tag = tag
+            when (style) {
+                BasisStyle.WARN -> resultBasis.setBackgroundResource(R.drawable.app_banner_warn)
+                BasisStyle.BAD -> resultBasis.setBackgroundResource(R.drawable.app_banner_bad)
+                BasisStyle.NEUTRAL -> resultBasis.background = GradientDrawable().apply {
+                    setColor(ContextCompat.getColor(this@InferenceActivity, R.color.app_track))
+                    cornerRadius = resources.getDimension(R.dimen.app_radius_s)
+                }
+                BasisStyle.NONE -> resultBasis.background = null
+            }
+        }
+        showBasisAndHint()
+    }
+
+    /** The line under the banner: a warning (warn colour), an error, or a plain explanation. */
+    private fun setHint(text: String, colorRes: Int = R.color.app_text_secondary) {
+        if (resultHint.text.toString() != text) resultHint.text = text
+        resultHint.setTextColor(ContextCompat.getColor(this, colorRes))
+        showBasisAndHint()
+    }
+
+    /**
+     * One model: the banner and the hint keep their room even when empty, so the card (and the
+     * picture above it) does not jump in Live mode. Compare: no banner (each row has its note),
+     * and the hint only takes room when it says something.
+     */
+    private fun showBasisAndHint() {
+        val cmp = mode == Mode.COMPARE
+        resultBasis.visibility = when {
+            cmp -> View.GONE
+            resultBasis.text.isEmpty() -> View.INVISIBLE
+            else -> View.VISIBLE
+        }
+        resultHint.visibility = if (cmp && resultHint.text.isEmpty()) View.GONE else View.VISIBLE
     }
 
     /** The result card says so whenever a test switch hides an input from the models. */
@@ -1259,13 +1362,13 @@ class InferenceActivity : AppCompatActivity() {
         val f = frac.coerceIn(0.0, 1.0)
         progress.visibility = View.VISIBLE
         progress.progress = (f * 1000).toInt()
-        resultHint.text = String.format(Locale.US, "Collecting the first 4 s… %.1f s", f * SignWindow.DURATION_SEC)
+        setHint(String.format(Locale.US, "Collecting the first 4 s… %.1f s", f * SignWindow.DURATION_SEC))
     }
 
     private fun showError(msg: String) {
         clearResult()
         showingResult = true
-        resultHint.text = msg
+        setHint(msg, R.color.app_bad)
     }
 
     private fun pct(v: Double) = "${Math.round(v * 100)}%"
@@ -1300,6 +1403,10 @@ class InferenceActivity : AppCompatActivity() {
         else -> "No usable data in these $span."
     }
 
+    /** "hand in 100% of the 4 s · glove in 100%" -> first letter in upper case. */
+    private fun caption(parts: List<String>): String =
+        parts.joinToString(" · ").replaceFirstChar { it.uppercase(Locale.ROOT) }
+
     internal fun showOutcome(o: Outcome) {
         if (!o.fromTake) progress.visibility = View.INVISIBLE
         val rows = o.compare
@@ -1309,20 +1416,20 @@ class InferenceActivity : AppCompatActivity() {
         }
         val r = o.res
         val span = spanText(o.model, o.fromTake)
+        // two short captions: how much data the window had | how long it took, live or take
         val detail = ArrayList<String>()
         if (o.usedCam) detail += "hand in ${pct(r.handValidFrac)} of the $span"
         if (o.usedGlove) detail += "glove in ${pct(r.gloveValidFrac)}"
         if (o.fromTake && r.windowsAnswered < r.windowsTotal) detail += "${r.windowsAnswered}/${r.windowsTotal} windows answered"
-        detail += String.format(Locale.US, "%.0f ms", o.ms)
-        detail += if (o.fromTake) "take" else "live"
+        val timing = String.format(Locale.US, "%.0f ms", o.ms) + " · " + (if (o.fromTake) "take" else "live")
         val p = r.pred
         if (p == null) {
             clearResult()
             showingResult = true
-            resultBasis.text = "No answer"
-            resultBasis.setTextColor(ContextCompat.getColor(this, R.color.inf_warn))
-            resultHint.text = noAnswerText(o.model, r, o.blockCam, o.blockGlove, span)
-            resultDetail.text = detail.joinToString(" · ")
+            setBasis("No answer", BasisStyle.BAD)
+            setHint(noAnswerText(o.model, r, o.blockCam, o.blockGlove, span))
+            resultDetail.text = caption(detail)
+            resultTiming.text = timing
             return
         }
         showingResult = true
@@ -1332,32 +1439,40 @@ class InferenceActivity : AppCompatActivity() {
         // a robust model has no required input: one with little data was simply dropped (see "based on")
         val lowHand = o.model.camera == SignModel.Need.REQUIRED && r.handValidFrac < MIN_VALID_FRAC
         val lowGlove = o.model.glove == SignModel.Need.REQUIRED && r.gloveValidFrac < MIN_VALID_FRAC
+        val trusted = sure && !lowHand && !lowGlove
+        val headColor = ContextCompat.getColor(this, if (trusted) R.color.app_text else R.color.app_warn)
         resultLabel.text = o.model.classes[top]
-        resultLabel.setTextColor(ContextCompat.getColor(this, if (sure && !lowHand && !lowGlove) R.color.inf_text else R.color.inf_warn))
+        resultLabel.setTextColor(headColor)
         resultConf.text = pct(conf)
-        resultBasis.text = basisText(r.used, o.usedCam, o.usedGlove)
-        resultBasis.setTextColor(ContextCompat.getColor(this,
-            if (sensorLost(r.used, o.usedCam, o.usedGlove)) R.color.inf_warn else R.color.inf_text2))
-        resultHint.text = when {
+        resultConf.setTextColor(headColor)
+        setBasis(basisText(r.used, o.usedCam, o.usedGlove),
+            if (sensorLost(r.used, o.usedCam, o.usedGlove)) BasisStyle.WARN else BasisStyle.NEUTRAL)
+        setHint(when {
             lowHand -> "Hand tracked in only ${pct(r.handValidFrac)} of the $span: do not trust this result."
             lowGlove -> "Glove data in only ${pct(r.gloveValidFrac)} of the $span: do not trust this result."
             !sure -> "Not sure (below ${pct(CONFIDENT)}). The model always answers one of its ${o.model.classes.size} signs."
             else -> ""
-        }
-        bars.setProbs(p.probs, top, sure && !lowHand && !lowGlove)
-        resultDetail.text = detail.joinToString(" · ")
-        if (o.fromTake) sentence.onSign(o.model.classes[top], sure && !lowHand && !lowGlove)
+        }, R.color.app_warn)
+        bars.setProbs(p.probs, top, trusted)
+        resultDetail.text = caption(detail)
+        resultTiming.text = timing
+        if (o.fromTake) sentence.onSign(o.model.classes[top], trusted)
     }
 
-    /** One line of the Compare card: model name, sign, percent, a thin confidence bar and a note. */
-    private fun setCompareRow(row: View, name: String, sign: String, conf: String, bar: Double, colorRes: Int, note: String) {
+    /** One row of the Compare table: model name, sign, percent, a thin confidence bar and a note under it. */
+    private fun setCompareRow(
+        row: View, name: String, sign: String, conf: String, bar: Double, colorRes: Int, note: String,
+        noteColorRes: Int = R.color.app_text_secondary,
+    ) {
         row.findViewById<TextView>(R.id.cmpName).text = name
         val s = row.findViewById<TextView>(R.id.cmpSign)
         s.text = sign
         s.setTextColor(ContextCompat.getColor(this, colorRes))
         row.findViewById<TextView>(R.id.cmpConf).text = conf
         row.findViewById<ProgressBar>(R.id.cmpBar).progress = (bar.coerceIn(0.0, 1.0) * 1000).toInt()
-        row.findViewById<TextView>(R.id.cmpNote).text = note
+        val n = row.findViewById<TextView>(R.id.cmpNote)
+        n.text = note
+        n.setTextColor(ContextCompat.getColor(this, noteColorRes))
         row.contentDescription = listOf(name, sign, conf, note).filter { it.isNotEmpty() && it != "–" }.joinToString(", ")
     }
 
@@ -1378,7 +1493,7 @@ class InferenceActivity : AppCompatActivity() {
                     row.model.glove == SignModel.Need.REQUIRED -> "no calibrated glove data in the take"
                     else -> "No camera and no glove data"
                 }
-                setCompareRow(cmpRows[i], row.name, "no answer", "", 0.0, R.color.inf_text2, why)
+                setCompareRow(cmpRows[i], row.name, "no answer", "", 0.0, R.color.app_text_secondary, why, R.color.app_bad)
                 continue
             }
             val top = p.top
@@ -1388,65 +1503,79 @@ class InferenceActivity : AppCompatActivity() {
             if (fused) notes += basisText(r.used, usedCam = true, usedGlove = true)
             if (!sure) notes += "not sure"
             if (r.windowsAnswered < r.windowsTotal) notes += "${r.windowsAnswered}/${r.windowsTotal} windows answered"
+            val warn = !sure || (fused && sensorLost(r.used, usedCam = true, usedGlove = true))
             setCompareRow(cmpRows[i], row.name, row.model.classes[top], pct(conf), conf,
-                if (sure) R.color.inf_text else R.color.inf_warn, notes.joinToString(" · "))
+                if (sure) R.color.app_text else R.color.app_warn, notes.joinToString(" · "),
+                if (warn) R.color.app_warn else R.color.app_text_secondary)
         }
         val r = o.res
-        resultDetail.text = listOf(
-            "hand in ${pct(r.handValidFrac)} of the 4 s", "glove in ${pct(r.gloveValidFrac)}",
-            String.format(Locale.US, "%.0f ms", o.ms), "compare",
-        ).joinToString(" · ")
+        resultDetail.text = caption(listOf("hand in ${pct(r.handValidFrac)} of the 4 s", "glove in ${pct(r.gloveValidFrac)}"))
+        resultTiming.text = String.format(Locale.US, "%.0f ms", o.ms) + " · compare"
         // the caption (signs -> sentence) follows the fused model
         val p = r.pred
         if (p != null) sentence.onSign(o.model.classes[p.top], p.probs[p.top] >= CONFIDENT)
     }
 
-    private fun chip(v: TextView, colorRes: Int, title: String, status: String) {
-        val sb = SpannableStringBuilder()
-        sb.append("● ")
-        sb.setSpan(ForegroundColorSpan(ContextCompat.getColor(this, colorRes)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        val a = sb.length
-        sb.append(title)
-        sb.setSpan(StyleSpan(Typeface.BOLD), a, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        sb.setSpan(ForegroundColorSpan(ContextCompat.getColor(this, R.color.inf_text)), a, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        sb.append('\n').append(status)
-        if (v.text.toString() != sb.toString() || v.tag != colorRes) {
-            v.text = sb
-            v.tag = colorRes
-            v.contentDescription = "$title: $status"
+    /**
+     * One status chip (layout/app_status_chip.xml): coloured dot + title, status below on up to
+     * two lines. tappable: drawn as a button (ripple); what a tap does is set in onCreate.
+     */
+    private fun chip(v: View, level: SensorCheck.Level, title: String, status: String, tappable: Boolean = false) {
+        val key = "$level|$title|$status|$tappable"
+        if (v.tag == key) return
+        v.tag = key
+        Ui.bindChip(v, title, status, level)
+        v.setBackgroundResource(if (tappable) R.drawable.app_card_click else R.drawable.app_card)
+    }
+
+    /** The glove's link state in a few words (the chip is narrow; the address is of no use there). */
+    private fun gloveStateShort(): String {
+        val st = glove.state
+        return when {
+            glove.connected -> "no data"
+            st.startsWith("connecting") -> "connecting…"
+            else -> st
         }
     }
 
     private fun showChips(inp: Inputs) {
+        val ok = SensorCheck.Level.OK
+        val warn = SensorCheck.Level.WARN
+        val bad = SensorCheck.Level.BAD
+        val idle = SensorCheck.Level.UNKNOWN
+        // a chip without its permission is a button that asks for it (onCreate)
+        val askCam = inp.useCam && !inp.camPermission
+        val askBt = inp.useGlove && !inp.btPermission
         when {
-            !inp.useCam -> chip(chipCamera, R.color.inf_idle, "Camera", "off · not used")
+            !inp.useCam -> chip(chipCamera, idle, "Camera", "off · not used")
             // robust model / Compare: a missing input does not stop anything, it is left out
-            inp.permissive && !inp.camPermission -> chip(chipCamera, R.color.inf_warn, "Camera", "no permission · ignored")
-            inp.permissive && inp.camError.isNotEmpty() && !inp.camRunning -> chip(chipCamera, R.color.inf_warn, "Camera", "error · ignored")
-            !inp.camPermission -> chip(chipCamera, R.color.inf_bad, "Camera", "no permission")
-            !inp.camRunning -> chip(chipCamera, R.color.inf_warn, "Camera", "starting…")
-            inp.handVisible -> chip(chipCamera, R.color.inf_ok, "Camera", String.format(Locale.US, "hand tracked · %.0f fps", inp.fps))
-            else -> chip(chipCamera, R.color.inf_warn, "Camera", "no hand in view")
+            inp.permissive && !inp.camPermission -> chip(chipCamera, warn, "Camera", "no permission · ignored", askCam)
+            inp.permissive && inp.camError.isNotEmpty() && !inp.camRunning -> chip(chipCamera, warn, "Camera", "error · ignored")
+            !inp.camPermission -> chip(chipCamera, bad, "Camera", "no permission", askCam)
+            !inp.camRunning -> chip(chipCamera, warn, "Camera", "starting…")
+            inp.handVisible -> chip(chipCamera, ok, "Camera", String.format(Locale.US, "hand tracked · %.0f fps", inp.fps))
+            else -> chip(chipCamera, warn, "Camera", "no hand in view")
         }
         when {
             // say when it is connected anyway, so "not used" is not read as "not connected"
-            !inp.useGlove -> chip(chipGlove, R.color.inf_idle, "Glove", if (inp.gloveLive) "connected · not used" else "not used")
-            inp.permissive && !inp.btPermission -> chip(chipGlove, R.color.inf_warn, "Glove", "no permission · ignored")
-            !inp.btPermission -> chip(chipGlove, R.color.inf_bad, "Glove", "no permission")
-            inp.gloveLive -> chip(chipGlove, if (inp.gloveHz >= Quality.MIN_GLOVE_HZ) R.color.inf_ok else R.color.inf_warn,
+            !inp.useGlove -> chip(chipGlove, idle, "Glove", if (inp.gloveLive) "connected · not used" else "not used")
+            inp.permissive && !inp.btPermission -> chip(chipGlove, warn, "Glove", "no permission · ignored", askBt)
+            !inp.btPermission -> chip(chipGlove, bad, "Glove", "no permission", askBt)
+            inp.gloveLive -> chip(chipGlove, if (inp.gloveHz >= Quality.MIN_GLOVE_HZ) ok else warn,
                 "Glove", String.format(Locale.US, "connected · %.0f Hz", inp.gloveHz))
-            else -> chip(chipGlove, if (inp.permissive) R.color.inf_warn else R.color.inf_bad,
-                "Glove", if (glove.connected) "no data" else glove.state)
+            else -> chip(chipGlove, if (inp.permissive) warn else bad, "Glove", gloveStateShort())
         }
         when {
-            !inp.useGlove -> chip(chipCal, R.color.inf_idle, "Calibration", "not needed")
-            cal != null -> chip(chipCal, R.color.inf_warn, "Calibration", "in progress…")
-            inp.calValid -> chip(chipCal, R.color.inf_ok, "Calibration", "done · tap to redo")
+            !inp.useGlove -> chip(chipCal, idle, "Calibration", "not needed")
+            cal != null -> chip(chipCal, warn, "Calibration", "in progress…", true)
+            inp.calValid -> chip(chipCal, ok, "Calibration", "done · tap to redo", true)
             // not forced for a robust model / Compare: tap the chip to calibrate
-            inp.permissive && inp.gloveLive -> chip(chipCal, R.color.inf_warn, "Calibration", "not done · glove ignored")
-            inp.permissive -> chip(chipCal, R.color.inf_idle, "Calibration", "not done")
-            else -> chip(chipCal, R.color.inf_bad, "Calibration", "tap to calibrate")
+            inp.permissive && inp.gloveLive -> chip(chipCal, warn, "Calibration", "not done · glove ignored", true)
+            inp.permissive -> chip(chipCal, idle, "Calibration", "not done", true)
+            else -> chip(chipCal, bad, "Calibration", "tap to calibrate", true)
         }
+        chipCamera.isClickable = askCam
+        chipGlove.isClickable = askBt
         chipCal.isClickable = inp.useGlove
     }
 

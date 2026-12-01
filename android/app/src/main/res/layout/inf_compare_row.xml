@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One model's answer in the Compare mode (InferenceActivity.setCompareRow): name, sign, percent,
-     a thin confidence bar and a note (the fused model: which inputs the answer rests on). -->
+<!-- One model's answer in the Compare mode (InferenceActivity.setCompareRow), laid out as a table
+     row: name column | sign | percent (right-aligned), a thin confidence bar under it and a note
+     directly below (the fused model: which inputs the answer rests on). The three rows have the
+     same column widths (weights), so they line up. The Fused row gets a tinted background in
+     Kotlin (app_accent_container). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingTop="4dp"
-    android:paddingBottom="4dp">
+    android:paddingStart="@dimen/app_space_s"
+    android:paddingTop="@dimen/app_space_xs"
+    android:paddingEnd="@dimen/app_space_s"
+    android:paddingBottom="@dimen/app_space_xs">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,49 +21,43 @@
 
         <TextView
             android:id="@+id/cmpName"
-            android:layout_width="88dp"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="2"
             android:maxLines="1"
-            android:textColor="@color/inf_text2"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.App.BodyStrong"
+            android:textColor="@color/app_text_secondary" />
 
         <TextView
             android:id="@+id/cmpSign"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_marginStart="@dimen/app_space_s"
+            android:layout_weight="3"
             android:ellipsize="end"
             android:maxLines="1"
             android:text="–"
-            android:textColor="@color/inf_text2"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.App.Headline" />
 
         <TextView
             android:id="@+id/cmpConf"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:textColor="@color/inf_text"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:layout_marginStart="@dimen/app_space_s"
+            android:gravity="end"
+            android:minEms="3"
+            android:textAppearance="@style/TextAppearance.App.Title" />
     </LinearLayout>
 
     <ProgressBar
         android:id="@+id/cmpBar"
-        style="?android:attr/progressBarStyleHorizontal"
+        style="@style/App.Progress"
         android:layout_width="match_parent"
-        android:layout_height="6dp"
-        android:max="1000"
-        android:progressDrawable="@drawable/inf_conf_bar" />
+        android:max="1000" />
 
     <TextView
         android:id="@+id/cmpNote"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:lines="1"
-        android:textColor="@color/inf_text2"
-        android:textSize="12sp" />
+        android:textAppearance="@style/TextAppearance.App.Caption" />
 </LinearLayout>

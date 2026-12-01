@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status dot. Colour it from Kotlin:
+     view.backgroundTintList = ColorStateList.valueOf(color). Default colour: app_idle. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/app_idle" />
+    <size android:width="@dimen/app_dot_size" android:height="@dimen/app_dot_size" />
+</shape>

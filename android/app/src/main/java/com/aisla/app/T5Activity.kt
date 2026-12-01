@@ -12,9 +12,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
-import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.TextViewCompat
 import com.aisla.core.T5Tokenizer
 import com.aisla.core.T5Translator
 import java.util.Locale
@@ -130,13 +128,8 @@ class T5Activity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_t5)
-        val root = findViewById<View>(R.id.t5Root)
-        val pad = root.paddingLeft
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(pad + b.left, pad + b.top, pad + b.right, pad + b.bottom)
-            insets
-        }
+        Ui.applySystemBarInsets(findViewById(R.id.t5Root))
+        Ui.setUpTopBar(this, "Gloss to sentence")      // back = finish(), to the Home screen
         input = findViewById(R.id.t5Input)
         btnTranslate = findViewById(R.id.t5Translate)
         btnRunAll = findViewById(R.id.t5RunAll)
@@ -147,10 +140,9 @@ class T5Activity : AppCompatActivity() {
         modelInfo = findViewById(R.id.t5ModelInfo)
         score = findViewById(R.id.t5Score)
 
-        findViewById<View>(R.id.t5Back).setOnClickListener { finish() }
         findViewById<View>(R.id.t5Clear).setOnClickListener {
             input.setText("")
-            output.text = "—"
+            setOutput("—")
             check.visibility = View.GONE
             detail.text = ""
         }
@@ -180,8 +172,22 @@ class T5Activity : AppCompatActivity() {
         exec.shutdown()
     }
 
+    /** The sentence is the headline of the screen (Display); status and error texts are plain Body. */
+    private fun setOutput(text: String, headline: Boolean = true) {
+        TextViewCompat.setTextAppearance(output,
+            if (headline) R.style.TextAppearance_App_Display else R.style.TextAppearance_App_Body)
+        output.text = text
+    }
+
+    /** The line under the sentence as a banner: ok (matches), bad (differs) or warn (cannot be checked). */
+    private fun setCheck(text: String, bannerRes: Int) {
+        check.visibility = View.VISIBLE
+        check.text = text
+        check.setBackgroundResource(bannerRes)
+    }
+
     private fun loadModel() {
-        output.text = "Loading the model…"
+        setOutput("Loading the model…", headline = false)
         exec.execute {
             val t0 = System.nanoTime()
             val msg = try {
@@ -195,10 +201,11 @@ class T5Activity : AppCompatActivity() {
             ui.post {
                 if (isDestroyed) return@post
                 modelInfo.text = msg.second
-                if (msg.first != null) {
-                    output.text = msg.first
+                val error = msg.first
+                if (error != null) {
+                    setOutput(error, headline = false)
                 } else {
-                    output.text = "—"
+                    setOutput("—")
                     btnTranslate.isEnabled = true
                     btnRunAll.isEnabled = true
                 }
@@ -214,31 +221,29 @@ class T5Activity : AppCompatActivity() {
     /** One chip per vocab word (tap = add it to the gloss), with a small label before each group. */
     private fun buildWordPad() {
         val pad = findViewById<WordFlowLayout>(R.id.t5Words)
-        val dp = resources.displayMetrics.density
-        val h = (40 * dp).toInt()
+        val h = resources.getDimensionPixelSize(R.dimen.app_touch_min)      // 48dp touch height
+        val padLabel = resources.getDimensionPixelSize(R.dimen.app_space_xs)
+        val padChip = resources.getDimensionPixelSize(R.dimen.app_space_m)
         for ((group, words) in WORD_GROUPS) {
             pad.addView(TextView(this).apply {
                 text = group.uppercase(Locale.ROOT)
                 tag = WordFlowLayout.KEEP_WITH_NEXT
-                setTextColor(ContextCompat.getColor(context, R.color.inf_text2))
-                textSize = 10f
-                letterSpacing = 0.08f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_Label)
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 height = h
-                setPadding((2 * dp).toInt(), 0, (2 * dp).toInt(), 0)
+                setPadding(padLabel, 0, padLabel, 0)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             })
             for (w in words) {
                 pad.addView(TextView(this).apply {
                     text = w
                     tag = "word:$w"
-                    setBackgroundResource(R.drawable.inf_chip)
-                    setTextColor(ContextCompat.getColor(context, R.color.inf_text))
-                    textSize = 14f
+                    setBackgroundResource(R.drawable.app_word_chip)
+                    TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_Body)
                     gravity = android.view.Gravity.CENTER
                     height = h
-                    setPadding((12 * dp).toInt(), 0, (12 * dp).toInt(), 0)
+                    minWidth = h
+                    setPadding(padChip, 0, padChip, 0)
                     isClickable = true
                     isFocusable = true
                     contentDescription = "Add $w"
@@ -250,27 +255,29 @@ class T5Activity : AppCompatActivity() {
 
     private fun buildSampleList() {
         val list = findViewById<LinearLayout>(R.id.t5Samples)
-        val dp = resources.displayMetrics.density
+        val xs = resources.getDimensionPixelSize(R.dimen.app_space_xs)
+        val sp = resources.getDimensionPixelSize(R.dimen.app_space_s)
+        val m = resources.getDimensionPixelSize(R.dimen.app_space_m)
+        val cardPad = resources.getDimensionPixelSize(R.dimen.app_card_padding)
         var group = ""
         for (s in SAMPLES) {
             if (s.group != group) {
                 group = s.group
                 list.addView(TextView(this).apply {
                     text = group
-                    setTextColor(ContextCompat.getColor(context, R.color.inf_text2))
-                    textSize = 13f
-                    setPadding(0, (12 * dp).toInt(), 0, (4 * dp).toInt())
+                    TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_Body_Secondary)
+                    setPadding(xs, m, xs, xs)
                 })
             }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundResource(R.drawable.inf_card_click)
+                setBackgroundResource(R.drawable.app_card_click)
                 isClickable = true
                 isFocusable = true
-                minimumHeight = (48 * dp).toInt()
-                setPadding((14 * dp).toInt(), (10 * dp).toInt(), (14 * dp).toInt(), (10 * dp).toInt())
+                minimumHeight = resources.getDimensionPixelSize(R.dimen.app_touch_min)
+                setPadding(cardPad, sp, cardPad, sp)
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                    .apply { bottomMargin = (6 * dp).toInt() }
+                    .apply { bottomMargin = sp }
                 contentDescription = "Translate ${s.gloss}"
                 setOnClickListener {
                     input.setText(s.gloss)
@@ -280,16 +287,16 @@ class T5Activity : AppCompatActivity() {
             }
             row.addView(TextView(this).apply {
                 text = s.gloss
-                setTextColor(ContextCompat.getColor(context, R.color.inf_text))
-                textSize = 15f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodyStrong)
             })
             row.addView(TextView(this).apply {
                 text = "→ ${s.sentence}"
-                setTextColor(ContextCompat.getColor(context, R.color.inf_text2))
-                textSize = 13f
+                TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_Caption)
             })
-            val res = TextView(this).apply { textSize = 13f; visibility = View.GONE }
+            val res = TextView(this).apply {
+                TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_Caption)
+                visibility = View.GONE
+            }
             row.addView(res)
             rowResult[s.gloss] = res
             list.addView(row)
@@ -315,10 +322,8 @@ class T5Activity : AppCompatActivity() {
         hideKeyboard()
         val reject = rejectReason(gloss)
         if (reject != null) {
-            output.text = "—"
-            check.visibility = View.VISIBLE
-            check.text = "$reject Known words: ${VOCAB.sorted().joinToString(" ")}"
-            check.setTextColor(ContextCompat.getColor(this, R.color.inf_warn))
+            setOutput("—")
+            setCheck("$reject Known words: ${VOCAB.sorted().joinToString(" ")}", R.drawable.app_banner_warn)
             detail.text = ""
             return
         }
@@ -330,25 +335,22 @@ class T5Activity : AppCompatActivity() {
                 if (isDestroyed) return@post
                 setBusy(false)
                 r.onSuccess { showResult(gloss, it) }
-                    .onFailure { output.text = "Error: ${it.javaClass.simpleName}: ${it.message}" }
+                    .onFailure { setOutput("Error: ${it.javaClass.simpleName}: ${it.message}", headline = false) }
             }
         }
     }
 
     private fun showResult(gloss: String, r: T5Translator.Result) {
-        output.text = r.text.ifEmpty { "(empty)" }
+        setOutput(r.text.ifEmpty { "(empty)" })
         val sample = SAMPLES.firstOrNull { it.gloss == gloss }
         if (sample != null) {
             val ok = r.text == sample.sentence
             val what = if (sample.trained) "training sentence" else "notebook's expected sentence"
-            check.visibility = View.VISIBLE
-            check.text = if (ok) "✓ matches the $what" else "✗ $what: ${sample.sentence}"
-            check.setTextColor(ContextCompat.getColor(this, if (ok) R.color.inf_ok else R.color.inf_bad))
+            setCheck(if (ok) "✓ Matches the $what" else "✗ Differs. The $what: ${sample.sentence}",
+                if (ok) R.drawable.app_banner_ok else R.drawable.app_banner_bad)
             showRow(sample, r.text)
         } else {
-            check.visibility = View.VISIBLE
-            check.text = "Known words, but not one of the 20 training glosses: check the sentence yourself."
-            check.setTextColor(ContextCompat.getColor(this, R.color.inf_warn))
+            setCheck("Known words, but not one of the 25 listed glosses: check the sentence yourself.", R.drawable.app_banner_warn)
         }
         val tr = translator
         val tokens = if (tr == null) "" else
@@ -364,7 +366,7 @@ class T5Activity : AppCompatActivity() {
         val ok = text == s.sentence
         v.visibility = View.VISIBLE
         v.text = (if (ok) "✓ " else "✗ ") + text.ifEmpty { "(empty)" }
-        v.setTextColor(ContextCompat.getColor(this, if (ok) R.color.inf_ok else R.color.inf_bad))
+        v.setTextColor(getColor(if (ok) R.color.app_ok else R.color.app_bad))
     }
 
     private fun runAll() {
@@ -375,6 +377,7 @@ class T5Activity : AppCompatActivity() {
         setBusy(true)
         btnRunAll.text = "Running…"
         score.visibility = View.VISIBLE
+        score.background = null
         score.text = "Running 0 / ${SAMPLES.size}…"
         exec.execute {
             var rightTrained = 0
@@ -405,7 +408,7 @@ class T5Activity : AppCompatActivity() {
                     Locale.US, "Training glosses: %d / %d exact\nUnseen combinations: %d / %d exact\n%.0f ms average · safety stop %s",
                     okT, nTrained, okU, nUnseen, avg, if (stop) "on" else "off",
                 )
-                score.setTextColor(ContextCompat.getColor(this, if (okT == nTrained) R.color.inf_ok else R.color.inf_bad))
+                score.setBackgroundResource(if (okT == nTrained) R.drawable.app_banner_ok else R.drawable.app_banner_bad)
             }
         }
     }

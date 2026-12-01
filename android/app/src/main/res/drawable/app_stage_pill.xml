@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translucent pill for buttons / captions drawn over the stage -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/app_stage_ripple">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/app_stage_scrim" />
+            <corners android:radius="@dimen/app_radius_pill" />
+        </shape>
+    </item>
+</ripple>

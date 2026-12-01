@@ -189,11 +189,13 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
 
 - **2026-12-01 ethics round 3 (§16):** URERB asked only for compensation changes (minor
   modifications). Revised consent forms v4, recruitment letter v3, Form 6A v3, proposal v3 and a new
-  Form 7A v3 are in `Documents/2026-291_Ethics_Resubmission_2_Files/`. Not signed or uploaded yet.
+  Form 7A v3 are in `Documents/2026-291_Ethics_Resubmission_2_Files/`. Form 7A is now signed
+  (Andrei + Dr. Cabatuan, received 2026-12-01 13:25) and Form 6A is signed (October signatures
+  placed on the v3 page 6); both are in both zips. Only the upload is pending.
 
 ## 6. Next steps (in order)
 
-0. **Ethics (due 2026-12-01):** Andrei signs Form 7A v3, re-adds the 6A signature page, uploads
+0. **Ethics (due 2026-12-01):** Forms 7A and 6A v3 are signed and in the zips. Andrei uploads
    `Documents/2026-291_Ethics_Resubmission_2_Files/` as a Resubmission. JP to confirm the PHP 500
    token decisions in §16.3.
 1. Once the glove is wearable, record a take wearing it and check flex + IMU change during the
@@ -302,6 +304,11 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
     per-channel z-scoring, vision modality dropout, and optional dual-branch Conv1d fusion. Once
     approved, implement in `MediaPipe/aisl_norm.py` + `Normalizer.kt` together, regenerate
     `shared/golden/`, and verify `:core:test`.
+
+13. **App UI pass + Sensor check (2026-12-01, §19).** Released as test build `app-2026-12-01b`
+    with open findings. Next: fix §19.2 items 1, 2, 5, 6 first (data honesty + misleading
+    headline), then the rest; read the stopped unit tester's test files; try the build on a phone
+    with the glove and validate the Sensor-check thresholds on real data.
 
 ## 7. Known issues / caveats
 
@@ -1456,7 +1463,22 @@ Output folder: `D:\College\Thesis\Documents\2026-291_Ethics_Resubmission_2_Files
   under it (p. 43). Same fonts (Times-Roman/Bold base-14), same 20 pt line pitch.
 - `URERB_Form_7A_2026-291_version_3_1_December_2026`: cover letter with two response rows
   (research project; ICF), page references, and a repeated request to fix the Form 4F details.
-  **Unsigned**: Andrei and Dr. Cabatuan must sign it (round 2's 7A had their signatures pasted in).
+  Now has three rows (the third covers the consistency fixes). **Signed** by Andrei and
+  Dr. Cabatuan on 2026-12-01: JP supplied the signed PDF, and its text was checked to be
+  word-for-word identical to the generated one (only a signature image was added on p. 3). It replaced
+  the unsigned PDF in `2026-291_Ethics_Resubmission_2_Files/` (unsigned kept as
+  `..._unsigned.pdf`), in the `_PDF/URERB FORMS 6A 7A/` folder and in both zips
+  (`2026-291_Ethics_Resubmission_1_December_2026.zip`, `..._PDF.zip`). The READ ME in the main zip
+  was updated. Script: `rezip_signed.py` (scratchpad, one-off).
+- Form 6A v3 **signed** (2026-12-01): JP supplied the 22 Oct 6A PDF (LibreOffice export, Downloads).
+  Its signatures are PDF annotations on p. 6 (5 Stamp images, 5 FreeText dates 09/23/2026 and the
+  adviser's 09/25/2026, 1 Ink layer with the check marks; the adviser's box was not ticked in
+  October either and was left as is). `sign_6a.py` flattens only the annotations into a copy and
+  places each on the v3 p. 6 row with that row's offset (dy 56.5-57.2 pt, dx 0). Checked: pages 1-5
+  and 7 are pixel-identical to the unsigned v3; p. 6 text differs only by the five dates; the
+  privacy-consent paragraph is word-for-word the same as in October. Installed like the 7A
+  (`..._unsigned.pdf` kept; both zips and READ ME updated). Scripts copied to
+  `Documents/2026-291_Ethics_Round3_build_scripts/` (`sign_6a.py`, `rezip_signed*.py`).
 - Highlighting: all **round 2 highlights were removed** from every document (in the proposal PDF
   the 123 yellow `1 1 0 rg` fills were recoloured white; a pixel check confirmed that on the 102
   unedited pages the only change is yellow→white and the text is identical). Only round 3
@@ -1475,7 +1497,7 @@ Output folder: `D:\College\Thesis\Documents\2026-291_Ethics_Resubmission_2_Files
    would bring back the "negotiated payment" problem.
 
 ### 16.4 Still to do / open issues
-- Andrei: sign Form 7A; put back the 6A signature page (round 2 used signatures from 2026-09-23);
+- ~~Sign Form 7A~~ and ~~6A signature page~~ (both done 2026-12-01, see §16.2). Andrei:
   upload all files in the Google Form as **Resubmission** by 2026-12-01.
 - **Fixed later on 2026-12-01 (JP: "do what u think is best"):** (a) the signer session was 90 min
   in the consent forms, 6A and letter but 120 min in proposal §1.7.2 (printed p. 37) and in round 2's
@@ -1784,6 +1806,108 @@ needed) in both `MediaPipe/aisl_norm.py` and `android/core/.../Normalizer.kt`:
 - **Parity rule when approved:** Any spec v4 change must update `MediaPipe/aisl_norm.py`,
   `android/core/.../Normalizer.kt`, `MediaPipe/make_golden.py`, `:core:test`, and retrain/re-export
   models together.
+
+## 19. Home screen, Sensor check screen, UI/UX pass by an agent team (2026-12-01)
+
+*(Numbered 19, placed before §10. Built by sub-agents under Claude; JP approved the plan:
+"Polish + home screen" and "App only" = no firmware change.)*
+
+**Request (JP, 2026-12-01):** "add a seperate menu in the app to calibrate each sensor so we know
+what's not working or what is working. also for the app, can you summon a team of agents that
+would make the UI/UX nicer. Summon at least 5 with unit testers/challengers."
+Then, while the last tester was still running: "lets pause all testers for now and rebuild the apk
+first so we can test it and release it to github" → tester stopped, built, released as
+`app-2026-12-01b` **with the open findings below NOT fixed**.
+
+### 19.1 What exists now
+- **Design system**: `android/DESIGN_SYSTEM.md` (read it before touching any layout). Palette
+  `app_*` (light + dark, WCAG AA), `values/dimens.xml`, `values/styles.xml` (`App.*` styles),
+  includes `layout/app_top_bar.xml`, `layout/app_status_chip.xml`, helper `Ui.kt`. Old `inf_*`
+  names still work as aliases. No Material library. New launcher icon (`@mipmap/ic_launcher`).
+- **`HomeActivity` (new launcher)**: glove status strip + four cards: Translate / test a model
+  (`InferenceActivity`), Sensor check, Record data (`MainActivity`), Gloss to sentence
+  (`T5Activity`). `MainActivity` is no longer exported and its buttons to Inference/T5 are gone.
+- **Core (pure Kotlin, `:core`)**: `GloveFlags.kt` (packet flags byte: bit0 MPU ok, bit1
+  calibrated, bits 2–6 finger F1–F5 pinned at the ADC rail; `parseMpuStatus`), `SensorCheck.kt`
+  (verdicts OK/WARN/BAD/UNKNOWN for link, each finger, wiring, accelerometer, gyroscope, camera,
+  hand tracking; `summary`), `FlexCalibrator.kt` (the one shared open/fist state machine: waits
+  for the glove's zeroing pause, 3 s open, 3 s fist, last 1 s averaged; single-finger mode).
+  All thresholds are named constants marked **not validated on the real glove**.
+- **`SensorCheckActivity`**: one row per sensor (link, F1–F5 with live bar and Test / Calibrate,
+  accelerometer, gyroscope, camera, hand tracking), "Test everything" (~35 s guided run), "Share
+  result" (plain text), "Calibrate whole glove" (= `CAL` + open/fist). Per-finger Calibrate is
+  app-side only and needs a valid whole-glove calibration first. Finger names F1 thumb … F5
+  pinky are an **assumption to confirm** (the screen says so).
+- **Recorder restyle** (`MainActivity`, `activity_main.xml`): top bar, status chips instead of the
+  monospace block (same thresholds), "Show details" card, calibration through `FlexCalibrator`.
+  Recording path (`onFrame`, `startTake`, `finishTake`, `keepTake`, `buildMeta`, constants)
+  has no diff vs the released commit (checked by the regression reviewer).
+- **Inference + T5 polish**: shared top bar and chips (no more cut-off chip text), "Test tools"
+  collapsible card (Block camera / Block glove / Timing log), result "based on" banner, Compare as
+  a table, calibration through `FlexCalibrator`. Decision path (`SignWindow`, `SignDecision`,
+  timing, `TestLog`) has no diff.
+- **Tests**: `:core:test` 115 (11 `@Ignore`d "needs a decision" in `SensorCheckChallengeTest.kt`),
+  `:app:testDebugUnitTest` 119 (1 `@Ignore`d in `KnownDefectsTest.kt`), all others pass.
+  Screenshots of every screen (light, dark, small phone): `android/app/build/inference_screens/`.
+  The unit tester agent was stopped before it reported, so its new files (`AppUiRulesTest`,
+  `NavigationTest`, `SensorCheckBehaviourTest`, `SharedStateTest`, `KnownDefectsTest`,
+  `UiTestKit`) pass but **nobody has reviewed them or read its findings**; it also edited
+  `SensorCheckActivity.kt` and `activity_main.xml` (small fixes, not reviewed).
+- **Not run on a phone.** Everything above is JVM tests only.
+
+### 19.2 OPEN findings (not fixed in `app-2026-12-01b`; do these next)
+From the regression reviewer:
+1. **HIGH: recorder settings reset.** Leaving the recorder now `finish()`es it, so signer, signs,
+   reps, hand and lens go back to the layout defaults (`S01`, `Right`, `hello,thank-you,home`,
+   15). A take after a detour can be filed under the wrong signer. Fix: persist and restore them
+   (SharedPreferences), including `picker = HandPicker(HAND_MODE, hand)`.
+   **Until fixed: do not record dataset takes with this build without re-checking the fields.**
+2. **HIGH: single-finger recalibration is not recorded honestly.** `SensorCheckActivity` writes a
+   new `StoredCal` with time = now; the take JSON then claims a whole-hand two-point calibration
+   at that time (`flex_calibration.method/time`). Fix: keep the whole-glove time, add a
+   `single_finger_recalibrations` list to `StoredCal` and to `buildMeta`.
+3. MEDIUM: nothing stops the shared `GloveBle` any more (old code: `MainActivity.onDestroy`
+   `if (isFinishing) glove.stop()`): scans forever when the glove is off, keeps the glove's only
+   connection after the app is left. Fix: `HomeActivity.onDestroy { if (isFinishing) glove.stop() }`.
+4. LOW: `measureRtt` runs again on every recorder visit (was once per app run) → move `rtt` to
+   `AppSession` keyed by `connectionId`. Recorder calibration now aborts at once on link loss /
+   2.5 s silence and clears `flexCal` (Inference keeps the old one on abort): make them agree.
+   `android:keepScreenOn` on `<activity>` does nothing (also before): add `FLAG_KEEP_SCREEN_ON`
+   in the recorder and Sensor check.
+
+From the UX challenger (it looked at all 73 screenshots):
+5. **Blocker: Sensor check headline can say "Everything OK"** while uncalibrated, while a run is
+   still at step 2 of 11, or with the glove disconnected. Build the headline from link +
+   untested count + calibration.
+6. **Calibration is not the obvious first step**: recorder shows a full-strength blue "Start take"
+   while calibration is missing and Calibrate is a secondary button at the bottom; "Calibrate
+   whole glove" is at the bottom of the Sensor-check glove card. Move both up / make them primary.
+7. Sensor check: "Calibrate the whole glove first" repeated on all five rows, numbers shown
+   twice per row, two Cancel buttons while testing (one is the big primary), running-test
+   instruction too small (17sp) and no seconds during whole-glove calibration.
+8. Inference: mode toggle + main button scroll off-screen on 360x640 (pin them outside the
+   ScrollView); blocking message drawn over the glove bars; raw exception text can appear in the
+   sentence strip ("T5 not available (NoClassDefFoundError…"); sign/percent too small for a video
+   at arm's length (raise to ~48–56sp); Bluetooth-off state has no action.
+9. Scrollbar drawn over the right edge of cards on recorder, Inference, T5 (nothing is actually
+   clipped): `android:scrollbarStyle="outsideOverlay"` on those roots.
+10. Wording differs between screens for calibration, glove connection, hand tracking, "Start
+    take" (records vs recognises), "Test". Pick one vocabulary.
+
+From the logic challenger (`SensorCheckChallengeTest.kt`; 4 defects fixed in core: a second glove
+zero during a hold is now rejected if the screen passes status texts, the recorder does NOT pass
+them yet; short sample; negative reply time; infinite rate):
+11. **An unplugged (floating) flex input can read "Working"**: it wanders a few hundred counts
+    and the range rule cannot tell that from a bend. Real fix = pull-down resistor per flex input
+    or a "hold straight, then bend" test.
+12. The wiring-short check (`flexAll`, exact equality) cannot fire on real hardware but reports
+    "No shorts": show "not checked" until a tolerance is measured.
+13. A healthy IMU is called BAD "not changing" for a gentle tilt or a one-axis rotation: make it
+    WARN and ask for three explicit movements in the prompts.
+14. Full calibration accepts fist-first-then-open (inverted). Test windows start the instant the
+    prompt appears (no lead-in). A window is judged on as few as 25 samples.
+15. The 11 ignored tests each state a question for the team (thresholds, pinned vs clipping,
+    frozen IMU, MPU status vs flags).
 
 ## 10. Progress report notes (Report No. 5, Part C — sync method)
 
@@ -2181,3 +2305,23 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
   fusion. Proposal only; no code or spec changed yet.
 - 2026-12-01 — Released `app-2026-12-01` (commit `6efc2c91` on `android-app`, pre-release with the
   APK). Remote handoff commit `0291436c` merged; its §15 proposal is now §18.
+- 2026-12-01 — Ethics: signed Form 7A v3 (Andrei + Dr. Cabatuan) received from JP; text verified
+  identical to the generated PDF; swapped into the resubmission folders and both zips (§16.2).
+  Only the 6A signature page and the upload remain.
+- 2026-12-01 — Ethics: Form 6A v3 signed with the 22 Oct annotation signatures (sign_6a.py);
+  both zips now hold signed 6A + 7A. Only the Google Form upload remains (§16.4).
+- 2026-12-01 — (testing-requirements session) JP: "paulo handles all of our prototype and testing.
+  can you give him the instructions on what to fill". Wrote the Claude Doc "AISL-A Test Matrix
+  Fill-in Guide" (https://claude.ai/artifact/Lnt4UpXi3NF5jTsYUGTpWW, private until JP shares it):
+  what goes in each blank docx column/table and in what format, the `*` criteria to agree first,
+  the filter-cap decision (UT-04), a per-run checklist, the 26 tests runnable now grouped by setup
+  (glove+PC, bench, glove+phone, PC software) with what to write in Actual result, PowerShell
+  commands for every tool, and the 11 tests that wait (dataset, models, interpreter, IT-03/UT-08
+  tools, TTS). Found while writing: IT-04's plan says live mode but the sentence strip only adds
+  words from sure takes; no script counts EH-06 yet; no TTS in the app (ST-05). Warns not to
+  rebuild the docx with build_matrix_docx.py once results are typed in (it overwrites).
+  `tests/` is still not on GitHub, so Paulo can't get the tools until it's committed + pushed.
+- 2026-12-01 — §19: Home screen, Sensor check screen, design system, recorder/Inference/T5
+  restyle, shared `FlexCalibrator`, built by an agent team (design, 4 builders, tester, 3
+  challengers). Tests core 115 (11 ignored), app 119 (1 ignored). Released on JP's request as
+  `app-2026-12-01b` before the fix round: open findings in §19.2.

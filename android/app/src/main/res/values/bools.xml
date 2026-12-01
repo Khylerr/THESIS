@@ -1,0 +1,4 @@
+<resources>
+    <!-- true = dark icons in the status / navigation bar (light mode) -->
+    <bool name="app_light_system_bars">true</bool>
+</resources>

@@ -1,7 +1,7 @@
 package com.aisla.app
 
 import android.app.Activity
-import android.graphics.Color
+import androidx.core.content.ContextCompat
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -120,10 +120,10 @@ class SentenceStrip(private val activity: Activity, private val root: View) : Au
                 if (my != request || activity.isDestroyed) return@post
                 if (text != null) {
                     sentenceView.text = text
-                    sentenceView.setTextColor(Color.WHITE)
+                    sentenceView.setTextColor(ContextCompat.getColor(activity, R.color.app_stage_text))
                 } else {
                     sentenceView.text = "T5 not available ($loadError)"
-                    sentenceView.setTextColor(Color.rgb(0xFF, 0xB4, 0xAB))
+                    sentenceView.setTextColor(ContextCompat.getColor(activity, R.color.app_stage_error))
                 }
             }
         }

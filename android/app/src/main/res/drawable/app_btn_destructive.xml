@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filled red button (delete / discard). Pair with textColor @color/app_sel_on_bad -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/app_ripple_on_accent">
+    <item>
+        <selector>
+            <item android:state_enabled="false">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/app_disabled" />
+                    <corners android:radius="@dimen/app_radius_m" />
+                </shape>
+            </item>
+            <item android:state_pressed="true">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/app_bad_pressed" />
+                    <corners android:radius="@dimen/app_radius_m" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/app_bad" />
+                    <corners android:radius="@dimen/app_radius_m" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>
