@@ -50,8 +50,11 @@ class SignModelTest {
             assertEquals(Normalizer.SPEC_VERSION, m.featureSpecVersion)
             assertEquals(Math.rint(Normalizer.RESAMPLE_SEC * Normalizer.RESAMPLE_HZ).toInt(), m.seqLen)
             assertEquals(Normalizer.RESAMPLE_HZ, m.hz, 0.0)
+            assertEquals("v3", m.pipeline)
+            assertTrue(m.title, m.title.startsWith("Old "))
         }
-        assertEquals(listOf(1, 2, 3, 4), all.map { it.order })
+        // the old four come after the v4_fe models (orders 1-5, see SignModelV4Test) in the picker
+        assertEquals(listOf(11, 12, 13, 14), all.map { it.order })
         val cols = Normalizer.FEATURE_COLUMNS
         fun zeroed(id: String) = model(id).zeroCols.withIndex().filter { it.value }.map { cols[it.index] }
         assertEquals(emptyList<String>(), zeroed("multimodal_raw"))

@@ -44,6 +44,15 @@ class GloveView @JvmOverloads constructor(context: Context, attrs: AttributeSet?
             }
         }
 
+    /** Line at the top of the panel (why the camera picture is not shown). */
+    var caption = "Camera is off for this model"
+        set(v) {
+            if (field != v) {
+                field = v
+                invalidate()
+            }
+        }
+
     fun set(flexNorm: DoubleArray?, imuValues: DoubleArray?) {
         flex = flexNorm
         imu = imuValues
@@ -55,7 +64,7 @@ class GloveView @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         val cx = width / 2f
         val alpha = if (dimmed) 60 else 255
         for (p in listOf(small, mono, track, fill)) p.alpha = alpha
-        canvas.drawText("Camera is off for this model", cx, 22f * dp, title)
+        canvas.drawText(caption, cx, 22f * dp, title)
 
         val top = 36f * dp
         val bottom = height - 54f * dp
