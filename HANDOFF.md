@@ -1696,7 +1696,14 @@ The dataset itself (`THESIS_TEST.zip` on Andrei's Drive, folder `data_norm`) is 
 
 **APK:** `D:\College\Thesis\AISL-A_app_2026-12-01.apk` (debug, 161,238,132 bytes, sha256
 `a6e4b2b7a2f38b35…`). **Not installed on a phone** (no device on adb), so camera, glove, the block
-switches and Compare are verified only by the JVM tests. Nothing committed, pushed or released.
+switches and Compare are verified only by the JVM tests.
+**Released 2026-12-01 (JP: "just upload it as a new release in github"):** commit `ddf696be`, merged
+with the remote's handoff-only commit `0291436c` (its proposal section was renumbered §15 → §18
+because §15 is testing) = `6efc2c91`, pushed to `android-app`. Pre-release **`app-2026-12-01`**,
+https://github.com/Khylerr/THESIS/releases/tag/app-2026-12-01 , asset
+`AISL-A_app_2026-12-01.apk` (161,238,132 bytes). Left uncommitted on purpose (other sessions'
+work, waiting for JP): `hardware/`, `hand_sign_glove_ble.ino`, `tests/`, `MediaPipe/bench`,
+`MediaPipe/data_norm`. Now public in the repo: Andrei's notebook and the S01 sample take.
 
 ### 17.7 Filming checklist for the adviser's video (proposal)
 
@@ -2172,3 +2179,5 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
   magnitudes/SMA/unit-dir/integrated gyro/jerk → 38 glove features; ratio 5.6:1 → 1.6:1) plus
   dropping `t`/`g_x0..z0`, per-channel z-scoring, vision modality dropout, and optional dual-branch
   fusion. Proposal only; no code or spec changed yet.
+- 2026-12-01 — Released `app-2026-12-01` (commit `6efc2c91` on `android-app`, pre-release with the
+  APK). Remote handoff commit `0291436c` merged; its §15 proposal is now §18.
