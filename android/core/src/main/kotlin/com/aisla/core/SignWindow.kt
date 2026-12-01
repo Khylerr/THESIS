@@ -48,6 +48,27 @@ object SignWindow {
         return fromRows(rows, glove, tRec0, width, height, flexCal)
     }
 
+    private val GLOVE_COLS: List<Int> = Normalizer.FEATURE_COLUMNS.indices.filter {
+        val n = Normalizer.FEATURE_COLUMNS[it]
+        n == "glove_valid" || n.startsWith("flex") || n.startsWith("acc_") || n.startsWith("gyro_")
+    }
+
+    /** Vision columns (and t) from frameWin, glove columns (glove_valid, flex, acc, gyro) from gridWin; fractions recomputed. */
+    fun withGridGlove(frameWin: Window, gridWin: Window): Window {
+        require(frameWin.x.size == gridWin.x.size) { "windows of ${frameWin.x.size} and ${gridWin.x.size} steps" }
+        val x = Array(frameWin.x.size) { t ->
+            val row = frameWin.x[t].copyOf()
+            for (c in GLOVE_COLS) row[c] = gridWin.x[t][c]
+            row
+        }
+        val n = maxOf(1, x.size)
+        return Window(
+            x, frameWin.nFrames,
+            x.count { it[HAND_VALID_COL] == 1.0 }.toDouble() / n,
+            x.count { it[GLOVE_VALID_COL] == 1.0 }.toDouble() / n,
+        )
+    }
+
     fun fromRows(
         rows: List<FrameRow>, glove: List<GloveSample>, tRec0: Double,
         width: Double, height: Double, flexCal: FlexCalibration?,

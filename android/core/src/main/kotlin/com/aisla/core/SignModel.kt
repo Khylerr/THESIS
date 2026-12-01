@@ -12,9 +12,20 @@ import java.nio.ByteOrder
  *   -> bidirectional LSTM(C -> H) -> the output at the LAST time step [2H]  (pooling "last_step")
  *   -> BatchNorm -> Linear(2H -> classes) -> softmax
  *
- * Checked against real PyTorch on the same inputs by SignModelTest (shared/golden/sign_model,
- * made by models/make_model_golden.py). The input layout, mask, padding and pooling are read
- * from the file header, never assumed here: an unknown value is an error, not a guess.
+ * arch "dual_branch" (v4_fe only) has two such Conv1d+BatchNorm+ReLU encoders, one over the
+ * vision columns and one over the glove columns; their outputs are concatenated [vision, glove]
+ * (2C) before the LSTM.
+ *
+ * Two input pipelines (header `feature_pipeline`, absent = "v3"):
+ *   v3     x = spec v3 rows (79, Normalizer.FEATURE_COLUMNS), one window = the whole 4 s take.
+ *   v4_fe  x = FeatureV4.engineer + FeatureV4.scale(scalerMean, scalerStd) rows (102), windows of
+ *          seqLen steps every windowStride steps of a takeLen take. The caller (SignDecision)
+ *          engineers, scales and cuts the windows; logits()/predict() take them ready-made.
+ *
+ * Checked against real PyTorch on the same inputs by SignModelTest / SignModelV4Test
+ * (shared/golden/sign_model and sign_model_v4, made by models/make_model_golden.py). The input
+ * layout, mask, padding and pooling are read from the file header, never assumed here: an
+ * unknown value is an error, not a guess.
  */
 class SignModel private constructor(val header: Map<String, String>, private val w: Map<String, FloatArray>) {
 
@@ -31,7 +42,30 @@ class SignModel private constructor(val header: Map<String, String>, private val
     val classes: List<String> = text("classes").split('|')
     val featureSpecVersion: Int = int("feature_spec_version")
     val inFeatures: Int = int("in_features")
+    /** Steps in one model input window (v3: the whole take, 120; v4_fe: 60). */
     val seqLen: Int = int("seq_len")
+
+    /** "v3" (spec v3 rows straight in) or "v4_fe" (FeatureV4 engineered + scaled rows). */
+    val pipeline: String = header["feature_pipeline"] ?: "v3"
+    private val v4: Boolean = pipeline == "v4_fe"
+
+    /** "cnn_bilstm" or "dual_branch". */
+    val arch: String = header["arch"] ?: "cnn_bilstm"
+
+    /** Steps between two windows of a take, and the length of a take (v3: both = seqLen). */
+    val windowStride: Int = if (v4) int("window_stride") else seqLen
+    val takeLen: Int = if (v4) int("take_len") else seqLen
+
+    /** The camera / glove column groups of a v4_fe row (flag column first); null for v3. */
+    val visionCols: IntRange? = if (v4) parseRange("vision_cols", text("vision_cols"), inFeatures) else null
+    val gloveCols: IntRange? = if (v4) parseRange("glove_cols", text("glove_cols"), inFeatures) else null
+
+    /** Trained with modality dropout: gives an answer from the camera alone or the glove alone. */
+    val robust: Boolean = v4 && camera == Need.OPTIONAL && glove == Need.OPTIONAL
+
+    /** FeatureV4.scale arguments (v4_fe); null for v3. */
+    val scalerMean: FloatArray? = if (v4) tensor("scaler_mean", inFeatures) else null
+    val scalerStd: FloatArray? = if (v4) tensor("scaler_std", inFeatures) else null
     val hz: Double = text("hz").toDouble()
     val sourceFile: String = header["source_file"] ?: ""
     val sourceSha256: String = header["source_sha256"] ?: ""
@@ -45,10 +79,11 @@ class SignModel private constructor(val header: Map<String, String>, private val
     private val hidden = int("lstm_hidden")
     private val bnEps = text("bn_eps").toDouble()
 
-    private val convW = tensor("conv1d.weight", channels * inFeatures * kernel)
-    private val convB = tensor("conv1d.bias", channels)
-    private val bn1Scale: DoubleArray
-    private val bn1Shift: DoubleArray
+    /** One Conv1d + BatchNorm (+ ReLU) encoder over some input columns. */
+    private class Branch(val cols: IntArray, val w: FloatArray, val b: FloatArray, val scale: DoubleArray, val shift: DoubleArray)
+
+    private val branches: List<Branch>
+    private val lstmIn: Int
     private val bn2Scale: DoubleArray
     private val bn2Shift: DoubleArray
     private val fcW = tensor("fc.weight", classes.size * 2 * hidden)
@@ -60,14 +95,40 @@ class SignModel private constructor(val header: Map<String, String>, private val
         require(kernel >= 1 && padding >= 0 && 2 * padding <= kernel - 1) { "$id: bad conv kernel/padding" }
         require(classes.size >= 2 && classes.all { it.isNotEmpty() }) { "$id: bad class list" }
         require(camera != Need.OFF || glove != Need.OFF) { "$id: model uses neither camera nor glove" }
-        val a = affine("bn1", channels)
-        bn1Scale = a.first
-        bn1Shift = a.second
+        require(pipeline == "v3" || pipeline == "v4_fe") { "$id: feature pipeline '$pipeline' is not implemented" }
+        require(seqLen >= 1 && windowStride >= 1 && takeLen >= seqLen) { "$id: bad seq_len/window_stride/take_len" }
+        fun branch(conv: String, bn: String, cols: IntArray): Branch {
+            val a = affine(bn, channels)
+            return Branch(cols, tensor("$conv.weight", channels * cols.size * kernel), tensor("$conv.bias", channels), a.first, a.second)
+        }
+        if (v4) {
+            require(header["feature_cols"] == FeatureV4.COLUMNS.joinToString("|")) { "$id: feature_cols differ from FeatureV4.COLUMNS" }
+            val vis = visionCols!!
+            val glv = gloveCols!!
+            require(vis.first == FeatureV4.G_VALID && glv.first == FeatureV4.GLOVE_VALID && vis.last + 1 == glv.first && glv.last == inFeatures - 1) {
+                "$id: vision_cols/glove_cols do not match FeatureV4"
+            }
+            require(scalerStd!!.all { it > 0f }) { "$id: scaler_std has a value <= 0" }
+        } else {
+            require(inFeatures == Normalizer.FEATURE_COLUMNS.size) { "$id: a v3 model needs ${Normalizer.FEATURE_COLUMNS.size} input columns" }
+        }
+        branches = when (arch) {
+            "cnn_bilstm" -> listOf(branch("conv1d", "bn1", IntArray(inFeatures) { it }))
+            "dual_branch" -> {
+                require(v4) { "$id: arch dual_branch needs feature_pipeline v4_fe" }
+                listOf(
+                    branch("v_conv", "v_bn", visionCols!!.toList().toIntArray()),
+                    branch("g_conv", "g_bn", gloveCols!!.toList().toIntArray()),
+                )
+            }
+            else -> throw IllegalArgumentException("$id: arch '$arch' is not implemented")
+        }
+        lstmIn = channels * branches.size
         val b = affine("bn2", 2 * hidden)
         bn2Scale = b.first
         bn2Shift = b.second
         for (suffix in listOf("", "_reverse")) {
-            tensor("bilstm.weight_ih_l0$suffix", 4 * hidden * channels)
+            tensor("bilstm.weight_ih_l0$suffix", 4 * hidden * lstmIn)
             tensor("bilstm.weight_hh_l0$suffix", 4 * hidden * hidden)
             tensor("bilstm.bias_ih_l0$suffix", 4 * hidden)
             tensor("bilstm.bias_hh_l0$suffix", 4 * hidden)
@@ -80,7 +141,10 @@ class SignModel private constructor(val header: Map<String, String>, private val
         val top: Int get() = ranked[0]
     }
 
-    /** x = [T][inFeatures] rows of normalized features (Normalizer.FEATURE_COLUMNS order), T >= 1. */
+    /**
+     * x = [T][inFeatures] rows, T >= 1. v3: normalized features (Normalizer.FEATURE_COLUMNS order).
+     * v4_fe: rows that are ALREADY engineered and scaled (FeatureV4.COLUMNS order), normally seqLen of them.
+     */
     fun predict(x: Array<DoubleArray>): Prediction {
         val z = logits(x)
         val m = z.max()
@@ -98,23 +162,27 @@ class SignModel private constructor(val header: Map<String, String>, private val
         val tOut = x.size + 2 * padding - (kernel - 1)
         require(tOut >= 1) { "sequence too short" }
 
-        // Conv1d + BatchNorm + ReLU -> seq[t][c]
-        val seq = Array(tOut) { DoubleArray(channels) }
-        for (t in 0 until tOut) {
-            val out = seq[t]
-            for (o in 0 until channels) {
-                var acc = convB[o].toDouble()
-                for (k in 0 until kernel) {
-                    val src = t + k - padding
-                    if (src < 0 || src >= x.size) continue   // zero padding
-                    val row = x[src]
-                    val base = (o * inFeatures) * kernel + k
-                    for (c in 0 until inFeatures) {
-                        if (!zeroCols[c]) acc += convW[base + c * kernel] * row[c]
+        // Conv1d + BatchNorm + ReLU per branch -> seq[t][branch * channels + c]
+        val seq = Array(tOut) { DoubleArray(lstmIn) }
+        for ((bi, br) in branches.withIndex()) {
+            val nCols = br.cols.size
+            for (t in 0 until tOut) {
+                val out = seq[t]
+                for (o in 0 until channels) {
+                    var acc = br.b[o].toDouble()
+                    for (k in 0 until kernel) {
+                        val src = t + k - padding
+                        if (src < 0 || src >= x.size) continue   // zero padding
+                        val row = x[src]
+                        val base = (o * nCols) * kernel + k
+                        for (c in 0 until nCols) {
+                            val col = br.cols[c]
+                            if (!zeroCols[col]) acc += br.w[base + c * kernel] * row[col]
+                        }
                     }
+                    val v = acc * br.scale[o] + br.shift[o]
+                    out[bi * channels + o] = if (v > 0.0) v else 0.0
                 }
-                val v = acc * bn1Scale[o] + bn1Shift[o]
-                out[o] = if (v > 0.0) v else 0.0
             }
         }
 
@@ -154,8 +222,8 @@ class SignModel private constructor(val header: Map<String, String>, private val
             val xt = seq[t]
             for (g in 0 until 4 * hSize) {
                 var acc = bIh[g].toDouble() + bHh[g].toDouble()
-                val a = g * channels
-                for (k in 0 until channels) acc += wIh[a + k] * xt[k]
+                val a = g * lstmIn
+                for (k in 0 until lstmIn) acc += wIh[a + k] * xt[k]
                 val b = g * hSize
                 for (k in 0 until hSize) acc += wHh[b + k] * h[k]
                 gates[g] = acc
@@ -217,6 +285,16 @@ class SignModel private constructor(val header: Map<String, String>, private val
                 for (i in a..b) out[i] = true
             }
             return out
+        }
+
+        /** "0-62" -> 0..62 (one range inside 0 until n). */
+        fun parseRange(key: String, spec: String, n: Int): IntRange {
+            val ab = spec.trim().split('-')
+            require(ab.size == 2) { "$key: bad range '$spec'" }
+            val a = ab[0].toInt()
+            val b = ab[1].toInt()
+            require(a in 0..b && b < n) { "$key: range '$spec' outside 0..${n - 1}" }
+            return a..b
         }
 
         fun parse(bytes: ByteArray): SignModel {

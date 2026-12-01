@@ -5,7 +5,7 @@
 > next. **Update it whenever you make progress** (status, decisions, changelog at the bottom).
 > Keep it short and factual; dates as YYYY-MM-DD.
 
-Last updated: 2026-11-20
+Last updated: 2026-12-01
 
 ---
 
@@ -34,13 +34,14 @@ signs with the gloved hand. JP prefers casual, direct replies and confident deci
 | `MediaPipe/data/S01/` | Pilot takes (old model — see §7). |
 | `shared/mediapipe_config.json` | MediaPipe settings for BOTH platforms (version, model hash, thresholds, `num_hands`). |
 | `shared/golden/` | Reference outputs; Kotlin `GoldenTest` must reproduce them bit for bit. |
-| `android/` | Kotlin app: `:core` (pure Kotlin, parity-tested) + `:app` (CameraX, MediaPipe Tasks, BLE, UI). Two screens: recorder (`MainActivity`) and **Inference** (`InferenceActivity`, 2026-11-20, §14). See `android/README.md`. |
+| `android/` | Kotlin app: `:core` (pure Kotlin, parity-tested) + `:app` (CameraX, MediaPipe Tasks, BLE, UI). Two screens: recorder (`MainActivity`) and **Inference** (`InferenceActivity`, 2026-11-20, §14; its "Timing log" switch writes test logs via `TestLog.kt`, §15.4). See `android/README.md`. |
 | `models/` | Sign classifiers (2026-11-20, §14): the four PyTorch checkpoints from Andrei in `checkpoints/`, `export_models.py` (→ `shared/models/*.aislm`), `make_model_golden.py` (PyTorch reference for the Kotlin tests), `forensics/`, `README.md`. |
 | `shared/models/*.aislm` | The models in the app's own format (weights + input spec), bundled into the APK. Generated; edit `models/export_models.py`, not these. |
 | `shared/golden/sign_model/` | PyTorch reference outputs for `SignModelTest`. |
 | `hardware/pcb/v1/` | **Glove carrier PCB v1** (2026-11-18): generator scripts `build_carrier_pcb.py` (board) and `build_schematic.py` (schematic), KiCad 9 project with **board + matching schematic**, schematic PDF/PNG in `schematic/`, Gerber zip, BOM, STEP, renders, DRC/ERC/parity reports, `README.md`. Designed only, not built. See §13.7 and §13.10. |
 | `hardware/enclosure/` | Enclosure V1/V2 for the old perfboard (Blender, STLs, renders), see §9. `v3/` = enclosure for carrier PCB v1 (2026-11-18), not printed: **`v3/freecad/` is the master** (FreeCAD script, .FCStd, STEP, the 2 print STLs, drawing, print zip, §13.9); `v3/*.blend`, `v3/build_enclosure_v3.py` and the previews are the Blender version, pictures only (§13.8). |
 | `hand_sign_glove_ble/hand_sign_glove_ble.ino` | **Current glove firmware** (BLE, 50 Hz, binary packets with device timestamp). |
+| `tests/` | **Adviser's test matrix + evidence** (2026-11-28, §15): `TEST_PLAN.md` (37 tests, procedures, pass criteria), `AISL-A_Test_Matrix_DRAFT.docx` (adviser's template filled with the plan, no results), `tools/` (take_stats, static_hold, glove_log, glove_stats, build_matrix_docx), `template/` (adviser's original). Raw data per run in `tests/<ID>/<date>_<label>/`. |
 | `hand_sign_glove_code/` | Old Bluetooth Classic firmware (text lines). Not used by the app. |
 | `Glove kicad/` | Schematic (`glove/glove.kicad_sch`, **KiCad 10 format**) + symbols, footprints and STEP models of ESP32-DevKitC-32D and MPU6050 module. `glove.kicad_pcb` is an empty stub. **This is the old schematic (caps to 3V3, no connectors): superseded on 2026-11-18 by `hardware/pcb/v1/aisl_glove_carrier.kicad_sch`**, kept untouched as the team's original. Its netlist is in §13.1. |
 
@@ -168,8 +169,10 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
   APK for sharing: `D:\College\Thesis\AISL-A_app_2026-10-28.apk` (debug build, not in git).
 - **2026-11-18 glove PCB:** carrier PCB v1 exists as design files only (`hardware/pcb/v1/`,
   §13.7): 68 × 46.5 mm, DRC clean, Gerbers ready. It now has a matching schematic in the same
-  KiCad project (§13.10): ERC 0, KiCad schematic-parity 0 issues. Waiting on JP's paper fit
-  check before ordering from Aivon. **Enclosure V3** for this PCB is modelled (`hardware/enclosure/v3/`,
+  KiCad project (§13.10): ERC 0, KiCad schematic-parity 0 issues. **Ordered from Aivon on
+  2026-11-21** (5 boards, order `H2P-Y1R-AI41281S`, §13.11); waiting for Aivon's production
+  file to confirm (received and checked 2026-11-21: same board, §13.13; JP still has to
+  click "The file is correct"), then delivery. **Enclosure V3** for this PCB is modelled (`hardware/enclosure/v3/`,
   §13.8–13.9): 74 × 58.9 × 29.4 mm, not printed. Master = FreeCAD model in
   `hardware/enclosure/v3/freecad/` (print from its `exports/`). Enclosure V2 only fits the perfboard.
 - **2026-11-20 sign models + Inference screen (§14):** the app now has a second screen that
@@ -184,8 +187,15 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
 - **2026-11-06 CV review:** Verified JP's role as AISL-A thesis team lead and summarized the
   recorder prototype and pilot synchronization results in his one-page Computer Engineering OJT CV.
 
+- **2026-12-01 ethics round 3 (§16):** URERB asked only for compensation changes (minor
+  modifications). Revised consent forms v4, recruitment letter v3, Form 6A v3, proposal v3 and a new
+  Form 7A v3 are in `Documents/2026-291_Ethics_Resubmission_2_Files/`. Not signed or uploaded yet.
+
 ## 6. Next steps (in order)
 
+0. **Ethics (due 2026-12-01):** Andrei signs Form 7A v3, re-adds the 6A signature page, uploads
+   `Documents/2026-291_Ethics_Resubmission_2_Files/` as a Resubmission. JP to confirm the PHP 500
+   token decisions in §16.3.
 1. Once the glove is wearable, record a take wearing it and check flex + IMU change during the
    sign (MPU placement: back-of-hand vs wrist box, §9).
 2. Record the same sign on the desktop recorder and compare with `data_phone/S01` (normalized
@@ -211,6 +221,36 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
    and run in the app's Inference screen since 2026-11-20 (§14; plain Kotlin instead of TFLite).
    Still to do from this item: the wireframe UI (Connect Glove / Live Translation / Settings,
    TTS) and the gloss-to-text (T5) step.
+   **T5 (2026-11-28):** the team's T5-small (`FSL_T5_Project` zip from Drive, 1.6 GB unzipped,
+   mostly 2 training checkpoints + optimizer state) is exported to int8 ONNX in
+   `models/t5_onnx/` = **92 MB total** (encoder 34 + decoder 56 + tokenizer 2.3), under the SO's
+   100 MB limit. **The model needs the input prefix `"translate gloss to English: "`** (training
+   notebook `TestT5Small.ipynb`, from JP 2026-11-28): with it 20/20 training glosses exact (fp32
+   and int8, greedy and beam); without it 16/20. **In the app** (`T5Activity`, "Test gloss →
+   sentence (T5, no glove)" on the recorder screen; `android/README.md` "T5 screen").
+   Release `app-2026-11-28` (commit `6d38aff8`) was WITHOUT the prefix (JP's phone: 17/20, 36 ms
+   per gloss, loads in 0.8 s). **Current: release `app-2026-11-28b`** (commit `c4a9dd76`,
+   https://github.com/Khylerr/THESIS/releases/tag/app-2026-11-28b): prefix, word pad (tap the
+   30 words), the notebook's vocab validation, its 5 held-out glosses, "Run all" with training /
+   unseen scores. Not yet run on a phone (expected training 20/20, unseen 3/5).
+   **Bigger dataset** in `models/t5_data/` (1,572 unique pairs over the same 30 words, honest
+   train/val/test split, `TrainT5Small_v2.ipynb` for Colab, `train_t5_local.py` for a PC).
+   **The app's model is now "T5-small v2"** (JP: "Yes, swap it in"): t5-small trained on that
+   dataset (3 epochs, CPU, source weights in `models/t5_v2_src`, git-ignored), int8 in
+   `models/t5_onnx/` = 95.0 MB (decimal; encoder 35.6 + decoder 58.5 + vocab 0.9). Test set
+   236/236 exact for fp32 AND int8; notebook held-out 5/5; originals 20/20. The notebook's model
+   (63/236) is in git at `6d38aff8`. **Current release: `app-2026-11-28c`** (commit `fb57305b`,
+   https://github.com/Khylerr/THESIS/releases/tag/app-2026-11-28c), not yet run on a phone.
+   Next: (a) JP: install 28c, "Run all" (expect 20/20 and 5/5; top line says "T5-small v2");
+   (b) tell the T5 owner (`TrainT5Small_v2.ipynb` reproduces v2 on Colab).
+   **Sign → gloss → sentence chain (stand-in, 2026-11-28):** the 7 signs map to words
+   (`core/.../SignGloss.kt`, chosen by JP: i-love-you HELLO, U YOU, E ME, B HOW, R HAPPY, F GO,
+   L HOME); on the Inference screen every sure 4 s take adds its word to captions over the
+   picture (`SentenceStrip`) and T5 v2 translates them. **Current release: `app-2026-11-28d`**
+   (commit `4be5d2a1` = this + the test-matrix session's timing log, committed together on
+   JP's "release both"; https://github.com/Khylerr/THESIS/releases/tag/app-2026-11-28d), not
+   yet run on a phone. Demo: 4 s take per sign, e.g. E, R, F, L → "I am happy and going home."
+   When the real sign vocabulary arrives: replace the `SignGloss` table.
    **Next for the models, in order:** (a) JP: install the new APK, open "Test a trained model",
    try each model in "4 s take" mode with the 7 signs and note what it answers; (b) get the
    training notebook from Andrei and compare with §14.2 (padding, pooling, masks, scaling); if
@@ -243,6 +283,20 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
     - **Still open, AI:** add wire
       strain relief to V3; adjust V3 after the first trial print; regenerate V3 if the PCB
       changes after the fit check.
+11. **Adviser's testing requirements (2026-11-28, §15).** Plan and draft matrix done, no test
+    run yet. Before testing, the team must: (a) agree on every criterion marked `*` in
+    `tests/TEST_PLAN.md` and remove the `*`; (b) decide the flex filter cap (0.1 µF gives
+    ~160–320 Hz, SO1 wants ≤ 25 Hz; 2.2 µF in the same footprint gives ~7–15 Hz, §15);
+    (c) get a lux meter and a multimeter with capacitance mode. App timing log for PT-06/07 built
+    2026-11-28 (§15.4), not yet run on a phone: first thing to try when a phone is plugged in.
+    AI still to build: tap-test analysis (IT-03), split check (UT-08, needs Andrei's code).
+    First tests to run once the glove is assembled: UT-01..05, PT-01, IT-01, EH-01..04 (SO1),
+    then PT-02..05 (SO2).
+
+12. **Robustness evidence for the adviser (2026-12-01, §17).** App side built (§17.6), not yet
+    tried on a phone. Next: (a) JP installs `AISL-A_app_2026-12-01.apk` and runs the filming
+    checklist in §17.7; (b) team records movement signs + V, Andrei retrains, re-export;
+    (c) get the dataset from Andrei for an offline accuracy-per-condition table.
 
 ## 7. Known issues / caveats
 
@@ -259,6 +313,10 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
 - Desktop calibration routine tested headless with a simulated glove only; the app routine not yet
   on the tablet (tablet was disconnected).
 - Keep the phone-holding hand out of frame (with `num_hands: 1` MediaPipe may lock onto it).
+- **Flex RC filter cutoff is ~160–320 Hz, not ≤ 25 Hz (SO1)** with the 10 k + 0.1 µF parts
+  (calculation, 2026-11-28, §15.2). Test UT-04 will fail until the cap is changed or SO1 reworded.
+- SO4 says the model is deployed "using PyTorch with INT8 quantization"; the app actually runs
+  float weights in plain Kotlin (§14). Reword the SO or add INT8 before UT-09/UT-10.
 
 ## 8. Glove hardware + BLE protocol
 
@@ -269,6 +327,10 @@ DATA `ecbd02f0-…` notify, 29-byte little-endian packet
 `u16 seq, u32 t_ms, i16 flex[5], i16 acc[3] (m/s²×100), i16 gyro[3] (rad/s×1000), u8 flags`;
 STATUS `493ccb74-…` notify (text: `MPU:OK`, `CAL:DONE …`, `PONG:<id>`);
 CMD `b8b472e5-…` write (`CAL`, `PING:<id>`). MTU must be raised (≥ 32) — packet > 20 bytes.
+Firmware flag `PRINT_TIMING_US` (added 2026-11-28, default `false`, BLE packet unchanged): prints
+`[TIMING] read_us:<n> notify_us:<n>` on USB Serial per sample for test PT-01 (a). `seq` keeps
+counting while no phone is connected (packets are only sent when connected), so seq gaps across a
+reconnect are not packet loss (`tests/tools/glove_stats.py` splits by connection for that reason).
 
 ## 9. Enclosure for the glove electronics (owner: Sol)
 
@@ -708,6 +770,260 @@ carry no-connect marks. Caps go node → GND (13.6), flex sensors are connectors
   circuit. For the report, use the new PDF.
 - Nobody has opened the new schematic in the KiCad window yet (only `kicad-cli` and the PDF).
 
+### 13.11 Order placed + full parts list for one glove (2026-11-21)
+
+**Order:** JP reported "okay done" on 2026-11-21 after the cart step, so the Aivon order
+`H2P-Y1R-AI41281S` ("NACC Thesis", 5 bare boards, Matte Black / White silkscreen, HASL with
+Lead, Project File Confirm = Yes) is taken as **placed and paid**. The AI did not see the
+checkout page, the final total, the courier or a tracking number. Whether the paper fit
+check was done before paying is not known. Next event: Aivon sends a production file to
+confirm; compare it with `hardware/pcb/v1/fab/gerbers/` before JP approves.
+
+**Why JP wants parts:** a teammate already has a working prototype (perfboard); JP wants to
+build a second glove himself on the new PCB "so we have different versions".
+
+**Parts for one glove** (list given to JP; nothing here was bought or priced by the AI):
+
+| Group | Item | Qty | Note |
+|---|---|---|---|
+| Board | Carrier PCB v1 | 1 | 5 ordered |
+| Board | 1×19 female header socket, 2.54 mm, 8.5 mm tall | 2 | or 1×20 / 1×40 cut down |
+| Board | 10 k resistor, 1/4 W, 1 % | 5 | |
+| Board | 100 nF ceramic capacitor | 5 | code "104" |
+| Board | JST-XH 2-pin vertical socket (B2B-XH-A) | 5 | |
+| Board | JST-XH 2-pin plug with wires, pre-crimped | 5 | 20–30 cm leads |
+| Board | 1×2 male pin header | 1 | optional (J6) |
+| Modules | ESP32-DevKitC-32D, **38 pins, rows 25.4 mm apart** | 1 | narrow 38-pin clones (22.86 mm) and 30-pin boards do not fit |
+| Modules | MPU6050 module GY-521 with its straight 1×8 header | 1 | |
+| Sensors | Flex sensor | 5 | model/length **not recorded anywhere in this repo**: ask the teammate which one the prototype uses and buy the same, so both gloves give comparable readings |
+| Glove | Thin snug glove, right hand | 1 | signing hand (§1) |
+| Glove | Thin stranded wire, heat-shrink, thread or fabric tape | | to extend and fix the sensors |
+| Case | Printed enclosure V3 base + lid | 1 | `hardware/enclosure/v3/freecad/exports/` |
+| Case | M3 × 6 screws (PCB) / M3 × 10 screws (lid) | 4 / 4 | nylon M3 × 6 at the antenna end if possible |
+| Case | Velcro strap 20–25 mm | 1 | |
+| Power | Micro-USB **data** cable; small power bank for untethered use | 1 | |
+| Tools | Soldering iron, solder, flush cutters, multimeter | | |
+
+The BOM row "M3 screw + standoff" for H1–H4 predates enclosure V3: in V3 the board screws
+straight into printed pads, so no standoffs are needed.
+
+**Prices (web search 2026-11-21, Philippine shops, per glove, PHP).** Looked up: flex sensor
+2.2" ₱662 (Fulabs), ₱750 (Makerlab), ₱1,250 (Circuitrocks, DFRobot type) → 5 pcs ≈
+₱3,300–3,750; ESP32 38-pin ₱350 (Makerlab clone) to ₱831 (Circuitrocks DevKitC); MPU6050
+GY-521 ₱92–190 (Fulabs ₱122, MakerPH ₱142, Makerlab ₱159); 40-pin female header strip ₱15
+(Makerlab) / ₱38 (e-Gizmo), 2 needed; 10 JST-XH 2-pin leads, 10 cm, ₱50 (Makerlab). AI
+estimates, not looked up: JST sockets ~₱50, resistors + capacitors + pin header ~₱30–50, wire
+and heat-shrink ~₱100–150, M3 screws ~₱50–100, Velcro ~₱50–100, glove ~₱100–300. **Total
+≈ ₱4,300–5,600** plus shop shipping, not counting the 3D print, tools, cable or power bank.
+The flex sensors are about three quarters of it. Several listings showed "sold out" in the
+search snapshot; stock was not checked live.
+
+**e-Gizmo stock check (2026-11-28).** JP, waiting for the PCBs, asked what to buy and what
+e-Gizmo has. Read from the shop's own site (`e-gizmo.net/gizmoshop`, search pages and product
+pages, stock label as shown that day; the counter may differ). Product id in brackets
+(`index.php?route=product/product&product_id=<id>`).
+
+| Part | e-Gizmo on 2026-11-28 |
+|---|---|
+| ESP32 38-pin | **In stock**, "ESP-32 DevKitC ESP32 Nodemcu" ₱349 [1536] (WROOM-32D, micro-USB). Also "ESP32 WROOM-32E CH340G" ₱369 [50884], in stock, **width not checked**. |
+| MPU6050 GY-521 | **Out**: "For Restocking", ₱92 [537]. In stock instead: MPU6500 GY-6500 ₱160 [1648], a different module. **Do not substitute**: board footprint and firmware are for the GY-521 (the AI did not check the GY-6500 pinout on the listing). |
+| Flex (bend) sensor | **Not sold.** "Force-Flex Sensor 500g" ₱175 [49008] is pre-order and is a force sensor, as are the "Force Sensor" items. Wrong part. |
+| Female header 2.54 mm | 20-pin ₱19 [1035] **in stock** (buy 2, cut each to 19). 40-pin ₱38 [1037] out ("Ship in 1-3 days"). "Hirel 40" ₱18.50 [47151] is the round machined-pin type: not for the DevKit's square pins. Socket height not stated on the page. |
+| 10 k resistor 1/4 W 5 % | ₱0.50 [45197] in stock |
+| 100 nF ceramic | ₱5 each [50228], or "10pcs + 10pcs 0.1uF Monolytic" ₱12 [49305], in stock |
+| 2-pin board connector | "Male Header Wafer 2-Pins 2.54mm Pitch" ₱3.50 [1057] in stock |
+| 2-pin cable | "Female Wafer 2-Pins 40cm 2.54mm Pitch" ₱7 [1050] in stock. Photo shows a plug at **both** ends, so one cable cut in half gives two leads. |
+| 1x40 male header | ₱8 [1038] in stock |
+| Screws | "SCW-20PR-3X6" ₱45 [48522] in stock; "3x8" ₱2 [47030] in stock; "SCW-20PR-3X10" [48517] and "3X6 Screw" [47029] pre-order. Pages do not say machine or self-tapping. |
+| Micro-USB data cable | 1 m "Data and Charging" ₱16 [50484] in stock. Several other cheap ones are marked CHARGING ONLY: avoid. |
+| Wire | AWG26 tinned stranded ₱7/m, some colours in stock |
+| Heat-shrink | 2 mm and 5 mm both pre-order |
+| Velcro strap, glove | not sold |
+
+- e-Gizmo calls JST-style connectors "wafer". The listing says 2.54 mm pitch and does not name
+  the series (JST-XH is 2.50 mm; the similar-looking KF2510 is 2.54 mm). Either solders into
+  the board's 2-pin footprints. Buy header and cable together so they mate. The enclosure was
+  checked against the JST-XH 3D model only.
+- **Is the ₱349 ESP32 the wide one?** Measured on the shop's top-view photo, not on a real
+  board: board width about 27.8 mm against the photo's ruler, and the two pin rows about
+  10.2 pin pitches apart (10 = 25.4 mm, the wide board the PCB needs; 9 = 22.86 mm would be
+  the narrow one). The underside photo carries AZ-Delivery markings. So it looks like the
+  right one; JP should still measure 25.4 mm between the rows at the counter.
+- Rough e-Gizmo basket for one glove without flex sensors, MPU6050, strap and glove: about ₱550.
+
+### 13.12 JP's own glove version, flex sensor size, report pictures (2026-11-21)
+
+**Finger-strap ("gloveless") idea.** JP sent a photo of flex sensors held on bare fingers by
+black finger bands and asked what they are called (finger straps / elastic garter bands /
+Velcro cable ties all work). He is considering this for his own version. AI advice given: it
+keeps skin visible for MediaPipe, which a glove hides; fix the sensor at ONE end only and let
+the rest slide under the bands, or it buckles; strain-relieve the solder/pin end; recalibrate
+per wearer; data from it must not be mixed with the teammate's glove data. Nothing decided,
+nothing built.
+
+**Flex sensor size.** JP asked whether a 2.2" sensor from a Shopee listing is enough
+(`shopee.ph/product/52451576/51803035214`). The AI could **not** read the listing: Shopee
+redirected the built-in browser to its traffic-verification page. Do not try to get past
+that; ask JP for a screenshot. Answer given from general knowledge of the common Spectra
+Symbol parts (not re-checked against a datasheet on 2026-11-21): 2.2" has about 55 mm of
+sensing length (knuckle + middle joint, not the fingertip joint), about 25 k flat; 4.5" has
+about 95 mm (whole finger), about 10 k flat; both work with the board's 10 k resistors.
+Suggested 4.5" on index/middle/ring and 2.2" on thumb/pinky, **or** simply match what the
+teammate's prototype uses if the two versions should be comparable. Also told him to check
+the listing is a bend sensor and not a pressure (FSR) sensor, that it has 2 pins, and that
+the price is per piece. The prototype's sensor model is still unknown. Nothing bought.
+
+**Pictures for the progress report** (JP asked which ones to use). All are **3D renders and
+drawings of the design, not photos**: no board has arrived and nothing is printed, so
+captions must say "3D render" / "design".
+
+| # | File (under `hardware/`) | Shows |
+|---|---|---|
+| 1 | `pcb/v1/schematic/aisl_glove_carrier_schematic.png` | Circuit diagram |
+| 2 | `pcb/v1/renders/04_perspective.png` | Assembled board, DevKit plugged in |
+| 3 | `pcb/v1/renders/05_perspective_devkit_removed.png` | DevKit lifted off: MPU6050 underneath, sockets |
+| 4 | `pcb/v1/renders/02_top_devkit_removed.png` | Top view with the printed labels (F1 IO39 ..., USB END) |
+| 5 | `enclosure/v3/assembly_preview.png` | Enclosure V3 closed |
+| 6 | `enclosure/v3/exploded_preview.png` | Lid, board, base apart |
+| 7 | `enclosure/v3/internal_layout_preview.png` | Board seated in the base, lid off |
+| 8 | `enclosure/v3/freecad/drawings/AISL-A_V3_views.png` | Three views with dimensions (74 x 58.9 x 33.0 mm since the 2026-11-21 revision, §13.14) |
+| 9 | `pcb/v1/renders/07_layout_front_copper.png` | PCB layout view, front: copper (red), printed labels, outline |
+| 10 | `pcb/v1/renders/08_layout_back_copper.png` | PCB layout view, back copper (blue), seen through the board from the top |
+
+Rows 9-10 were added later on 2026-11-21: teammate Khyler saw the schematic + 3D renders and
+asked "yung pcb view?" (the 2D layout as in KiCad's PCB editor). No such picture existed.
+Made with `kicad-cli pcb export svg --mode-single --page-size-mode 2 --exclude-drawing-sheet
+-l "F.Cu,F.SilkS,Edge.Cuts"` (back: `-l "B.Cu,B.SilkS,Edge.Cuts"`), then PyMuPDF at 600 dpi
+(1609 x 1135 px, white background). Read-only export: the `.kicad_pcb` was not touched.
+Both layers are mostly solid because each has a GND fill; the thin outlined lines are the
+tracks, the white rectangle on the left is the antenna keep-out. A front+back overlay was
+tried and dropped: the front fill hides almost all of the back.
+
+Optional extras: `pcb/v1/renders/03_bottom.png`, `01_top_assembled.png`,
+`enclosure/v3/usb_end_preview.png`, `wire_side_preview.png`. Not recommended:
+`pcb/v1/renders/06_side_flex_edge.png` (small board in a mostly empty frame). The
+`enclosure/v2/report_renders_2026-11-07/` set is the **older V2 enclosure for the perfboard**;
+use it only to show the earlier design.
+
+- `AISL-A_V3_views.png` is new on 2026-11-21: the existing `.svg` converted with PyMuPDF at
+  200 dpi (2339 x 1654 px), nothing else changed. If `build` regenerates the SVG, convert again.
+- **Colour mismatch, not fixed:** every PCB render (and the board inside the enclosure
+  renders) is **green with white print**; the boards ordered are **matte black with white
+  print**. The renders were made before JP chose the colour. Either say so in the caption or
+  re-render in black (KiCad takes the mask colour from the board stackup; do it on a copy of
+  the `.kicad_pcb` or re-export Gerbers and re-run `compare_gerbers.py` after touching the
+  real one). JP was offered the re-render; no answer yet.
+- The drawing's own note says "Not printed, not measured", which is still true.
+
+### 13.13 Aivon's production file checked against ours (2026-11-21)
+
+Aivon is processing order `H2P-Y1R-AI41281S` (factory no. `AIV-2Y8259813`) and sent an
+"engineering question": confirm the production file `3zr88w.zip`. JP downloaded it; the AI
+compared it. Everything is in `hardware/pcb/v1/fab/aivon_production_2026-11-21/`.
+
+**What is in their zip:** `yg/` = the files JP uploaded (byte-identical to
+`fab/gerbers/` and to `fab/aisl_glove_carrier_gerbers.zip`, SHA-1 checked) plus the order
+sheet in Chinese; `ok/` = their production Gerbers (`gtl gbl gto gbo gts gbs gko drl`, inch
+units, own origin) and a CAM job archive `.tgz` (729 entries, not opened: needs their CAM
+software).
+
+**Order sheet (translated):** 2 layers, FR-4 Kingboard TG150, 1.6 mm, 1 oz copper, matte
+black mask both sides, white print both sides, 46.5 x 68 mm, 5 pcs, leaded HASL, AOI + 100 %
+flying-probe test, min hole 0.3, delivery date printed as 11-22, "adding factory number
+not allowed: No" (so they may print their number).
+
+**Method:** `hardware/pcb/v1/compare_with_fab_files.py` draws both sets at 50 px/mm in one
+frame (their set shifted by 66.6247, -111.4957 mm so the six unplated holes coincide), then
+compares pixel by pixel and lists the holes one by one. Result in `comparison_report.json`.
+
+**Result: same board. Four differences, all normal factory preparation:**
+1. **Holes:** 84 = 84, every position identical (max error 0.000 mm). Drill sizes are larger:
+   plated 0.80 -> 0.95 (20 holes), plated 1.00 -> 1.15 (58), unplated 3.20 -> 3.25 (6). The AI
+   reads this as the usual drill oversize so the hole is the design size after plating and
+   tin; Aivon did not state it in writing.
+2. **Outline:** 68.0 x 46.5 mm, identical, no offset.
+3. **Copper, both sides:** tracks and pads grown by about 0.015 mm per side (0.6 -> 0.63,
+   0.8 -> 0.83, 0.4 -> 0.43 mm, pads 1.6 -> 1.63, 1.7 -> 1.73), nothing wider than 0.06 mm
+   added anywhere. The ground fill is **pulled back about 0.25 mm from the board edge** all
+   round (55.5 mm2 per side, one ring). **Our design ran the ground fill right to the board
+   edge**, which is a flaw in `build_carrier_pcb.py` that DRC did not report; the factory
+   fixed it. For a v2 board, give the zones a 0.3-0.5 mm edge clearance.
+4. **Solder mask:** openings slightly larger than the pads (about 0.05 mm per side, unplated
+   holes 3.2 -> 3.5), plus a 0.2 mm mask-free line along the board edge. With the copper
+   pullback in 3, no copper is exposed at the edge.
+5. **Print (silkscreen):** back identical. Front identical **plus the number `8259813`**
+   added by Aivon, written vertically, about 1 mm tall and 7 mm long, 0.6-1.6 mm from the
+   left (antenna-end) edge, 5-11.7 mm up from the flex-connector edge, above the lower-left
+   mounting hole. Nothing of ours was removed or covered.
+
+No vias on this board, so the order's "vias open" setting does nothing.
+
+`aivon_preview_front.png` / `aivon_preview_back.png` are **the AI's own drawing** of their
+production files (black mask, white print, bare pads, drilled holes), not a picture from
+Aivon. Useful in the report as "board as it will be made", since the KiCad renders are green.
+
+**AI advice to JP:** choose "Option 1: The file is correct" and submit (JP does this
+himself). Only reason to choose "Other": to ask them to remove the printed number or move it
+to the back, which may cost time. Not yet confirmed by JP as submitted.
+
+**Enclosure size question (JP, same day): "isnt this too big? 9 cm?"** 98 mm is only across
+the two strap loops; the box is 74 x 58.9 x 29.4 mm. It is the smallest box round this PCB
+with the DevKit on sockets. What could shrink it without a new PCB: strap slots under the box
+instead of loops at the ends (98 -> 74 long), thinner long walls with corner screw posts
+(58.9 -> about 54 wide), DevKit soldered without sockets (29.4 -> about 21 tall, loses the
+swap). A real size cut needs PCB v2. JP chose the first one: done, see §13.14 (the
+second one turned out not to be possible as described).
+
+### 13.14 Enclosure V3 revised: strap under the box, no loops (2026-11-21)
+
+JP, 2026-11-21: "isnt this too big? 9 cm?" then **"yes shorten the enclosure"** (answering
+"Shorten the enclosure by moving the strap slots under the box?").
+
+**Change:** the two strap loops at the ends (12 mm each) are removed. A channel 26 wide x 4.0
+deep now runs along X under the whole box; a bar 10 long x 1.6 thick closes it at each end,
+leaving a 26 x 2.4 opening above each bar. The strap goes over both bars and round the arm,
+so tension pulls the box down. Floor 2.4 -> 2.0 (it is now also the channel roof). Everything
+above the floor moved up 3.6 mm; nothing inside the cavity changed (same walls, pads, screws,
+notches, lid).
+
+| | before | now |
+|---|---|---|
+| Length | 98 (74 body + loops) | **74** |
+| Width | 58.9 | 58.9 |
+| Height | 29.4 | **33.0** |
+
+**The AI told JP "about 3 mm taller" before designing it; the real cost is 3.6 mm.**
+
+**Done in both models** (they must stay equal): `hardware/enclosure/v3/freecad/build_enclosure_v3_freecad.py`
+(master: new `strap_channel_width / strap_passage / strap_bar / strap_bar_width`, `STRAP_H`,
+`Z_FLOOR_TOP`) and `hardware/enclosure/v3/build_enclosure_v3.py` (Blender, pictures). In the
+Blender script the two end cuts are 0.3 mm narrower a side and 0.1 mm lower than in FreeCAD,
+only because a first attempt with coincident faces left the mesh non-manifold; volume differs
+from FreeCAD by 0.26 %.
+
+**Checks after the rebuild (FreeCAD 1.1, `freecad/validation.json`):** base and lid each one
+valid closed solid (base 42 006 mm3, lid 11 464 mm3); 0 mm3 overlap base/lid; 0 mm3 overlap
+with all 254 solids of the PCB model and with the USB plug stand-in; clearances unchanged
+(tallest part to lid 3.62, lowest pin to floor 1.69, board edge to wall 0.6). `verify_stl.py`
+passes after its expected base size was changed from (98, 58.9, 27.0) to (74, 58.9, 30.6).
+STL, STEP, FCStd, drawing (SVG + PNG) and `AISL-A_V3_Print_Files.zip` regenerated. All six
+Blender pictures re-rendered; `underside_strap_preview.png` is new (shows the channel).
+**JP must swap the enclosure pictures in the progress report** if he already put the old
+ones in (they show the loops).
+
+**Not checked / open:**
+- Nothing printed. The channel roof is a 26 mm bridge when printed open side up; it may sag.
+- Bar strength (1.6 mm thick, 26 mm span) and whether a real Velcro strap passes the 2.4 mm
+  opening are untested.
+- The width was **not** reduced. The AI had listed "thinner long walls with corner screw
+  posts, 58.9 -> about 54, no cost" as an option; that was wrong. The PCB fills the cavity
+  (0.6 mm gap) and its corners leave no room for screw posts inside, so the lid screws need
+  the 5.6 mm walls. A real width cut needs a different lid fixing, e.g. four long M3 x 30
+  screws through lid posts and the PCB's own mounting holes into the base (walls 2.4 all
+  round -> about 52.5 wide). Not done, not asked.
+- Rebuilding FreeCAD prints thousands of progress lines; filter the output for the lines
+  starting with BUILT, CHECK, CLEARANCE, STL and DONE.
+
 ## 14. Sign-recognition models + the app's Inference screen (2026-11-20)
 
 *(Section added 2026-11-20, numbered 14, placed here before §10.)*
@@ -980,6 +1296,418 @@ tab to put the apk after"):**
 4. Record a few takes of the 7 signs with the app and check the models on them (the Inference
    screen in "4 s take" mode, or offline: `_norm.csv` → `make_model_golden.py`-style script).
 
+## 15. Testing for the adviser (PRO2 requirements, 2026-11-28)
+
+### 15.1 What the adviser asked
+Dr. Cabatuan's *PRO2 Testing, Validation, and Demonstration Requirements*
+(`D:\Downloads\PRO2_Testing_Requirements_and_Test_Matrix.docx`, copy in `tests/template/`):
+every SO covered by ≥ 1 test, pass criterion fixed **before** testing, test levels UT (unit),
+IT (integration), ST (system), PT (performance/reliability), EH (error handling/boundary), RT
+(regression); repeated trials with N, mean, spread, worst case, instruments named; for each test:
+procedure, conditions, expected vs actual, raw data, hw/fw/sw version, evidence link; failed tests
+reported with corrective action and retest; raw data + scripts + dated logs in the private GitHub
+repo; an unedited captioned video per Test ID (hardware and screen in the same shot, date and
+version shown, start-up, normal use, ≥ 1 measurement, ≥ 1 failure-and-recovery), link shared with
+adviser and panel. "Validated only when a significant objective has passed test backed by measured
+data and video evidence."
+
+### 15.2 What was done (2026-11-28, AI, nothing measured)
+JP: "u wont be making up any values right. just do whatever you can that doesnt require testing,
+then we'll do the testing with the glove". So the matrix has **only planned columns** filled;
+Actual result, Status, video times are blank.
+- `tests/TEST_PLAN.md`: 37 tests mapped to SO1–SO6 + GO. Pass criteria copied from the SO text in
+  the latest manuscript. Where the SO wording is open, a proposed criterion is marked `*` (e.g.
+  UT-05 static hold read as "SD of normalized flex ≤ 0.02", PT-01 as "p95 of read + one-way BLE
+  ≤ 20 ms", IT-02 "every frame ≤ 10 ms from its glove sample"). Team must agree before testing.
+- `tests/AISL-A_Test_Matrix_DRAFT.docx`: adviser's template, examples removed, Group/Title
+  filled, 37 matrix rows, Objectives Summary with targets + test IDs (SO6 and GO rows added),
+  failed-tests table and video line blank. Built by `tests/tools/build_matrix_docx.py` with
+  python-docx; rendered through Word to PDF and looked at (8 landscape pages, layout OK).
+- Tools in `tests/tools/` (status table at the end of `TEST_PLAN.md`): `take_stats.py` (take
+  JSONs → per-take CSV + N/mean/SD/min/max + pass checks), `static_hold.py` (UT-05 on
+  `_norm.csv`), `glove_log.py` (bleak logger: packets, STATUS, PING/PONG, connect/disconnect
+  events, meta; never overwrites), `glove_stats.py` (sampling vs received rate, loss, intervals,
+  flags, channel ranges, RTT, reconnect time, serial timing log). glove_stats was checked on a
+  synthetic log with known answers; take_stats/static_hold only run on pilot data to prove they
+  work (those numbers are NOT results). glove_log run without a glove (scan → not found, clean
+  exit); **never run against the real glove yet**.
+- Firmware: `PRINT_TIMING_US` flag (§8). Compiled with arduino-cli from the Arduino IDE install
+  (`%LOCALAPPDATA%\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe
+  compile --fqbn esp32:esp32:esp32 ...`) with the flag off and on: 1,135,811 / 1,135,915 bytes
+  (86 %). Not flashed.
+
+**Design finding (calculation from nominal values, not measured):** flex filter = 0.1 µF on the
+ADC node, which sees R_flex ∥ 10 k. f_c = 1/(2π (R_flex ∥ 10k) C): 318 Hz (R_flex 10 k), 223 Hz
+(25 k), 159 Hz (open). SO1 asks ≤ 25 Hz (= Nyquist at 50 Hz, i.e. an anti-alias filter). Needs
+C ≥ 1.3 µF for 10 k sensors (≥ 0.9 µF for 25 k). 2.2 µF ceramic, same 5 mm footprint → ~7–15 Hz,
+no PCB change. Side effect: τ = RC ≈ 11–22 ms of lag on slow signals, which eats into the 20 ms
+latency budget (PT-01). Decision for the team (Paulo: circuit). Flex resistances are the rough
+HANDOFF §13.12 figures, not datasheet or meter values.
+
+### 15.3 Still missing before all tests can run
+(App timing log for PT-06/PT-07: built, §15.4.) Tap-test analysis (IT-03); split/augmentation
+checker (UT-08, needs Andrei's training code); a
+"no sign" class or confidence rule (EH-06); T5 + TTS (UT-11, IT-04, ST-05); the dataset (SO3–SO6).
+Risks already visible in pilot data (2026-10-28, old versions, not test results): fps ~20–28 vs
+SO2 ≥ 30; vision ~32–40 ms/frame vs SO4 ≤ 30 ms; BLE one-way estimate ~12–15 ms median.
+
+### 15.4 App timing log for PT-06 / PT-07 (built 2026-11-28, JP: "Yes, build it")
+**How to use:** Inference screen → **"Timing log" switch in the top bar** (right of "Test a
+model"; label becomes "Log <n>" = results logged so far) → use live mode → switch off (toast shows
+the folder). Folder on the phone: `Android/data/com.aisla.app/files/testlog/<yyyyMMdd_HHmmss>/`.
+Copy with `MSYS_NO_PATHCONV=1 "$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" pull
+/sdcard/Android/data/com.aisla.app/files/testlog/<name> tests/PT-06/<date>_<label>/`, then
+`python tests/tools/app_timing_stats.py <folder>` (PT-07: add `--min-minutes 5 --max-frame-drop-pct 5`).
+**Files** (columns = `TestLog.COLUMNS`): `frames.csv` (every MediaPipe frame: exposure time,
+arrival, MediaPipe done, convert/MediaPipe ms, hand), `predictions.csv` (every result: newest
+frame + glove sample times, inference start/model start/end, on-screen time `t_ui_s`, first draw
+`t_drawn_s`, and the derived ms: capture_to_analyzer, vision, glove_delay_above_min, wait, build,
+model, inference, render, total), `status.csv` (~1/s: ready/blocking, fps, glove live/Hz/packets/
+dropped/bad/connection id, calibration), `events.csv` (log_start/stop, model, mode, pause/resume,
+camera_flip, calibration, screen_hidden/visible), `meta.json` (phone, Android, app version + APK
+install time, MediaPipe version, model, camera fps range/lens, glove calibration, BLE round trip
+30 pings at start and stop, `"closed": true` only after a normal stop → missing = crash/kill).
+**Definitions:** all times on `elapsedRealtimeNanos` seconds. total = camera exposure of the newest
+frame (glove-only model: newest glove sample's mapped time) → first draw after the result was set
+(`ViewTreeObserver.OnDrawListener` on the decor view, added when the log starts). The display adds
+~1–2 refreshes after that (not measured). glove_delay_above_min is relative (clock mapping), so
+"sensor ≤ 20 ms" uses BLE RTT/2 from meta.json.
+**Code:** new `android/app/src/main/java/com/aisla/app/TestLog.kt` (writer thread, flush per row,
+meta.json written via temp file + rename); `InferenceActivity.kt`: `Outcome.timing`
+(`TestLog.InferTiming`, default null so old tests compile), a `timings` deque next to `frames`
+(same lock and trimming, cleared with it), MediaPipe time measured in `onFrame`, model time split
+from window build in `infer()`, `logOutcome`/`writePrediction`/`logStatus`/`startTestLog`/
+`stopTestLog`; `GloveBle.kt`: read-only `nPackets` counter (+1 per good packet). Layout: switch
+added to the top bar, not as a new row, because `InferenceScreenTest.fitsANormalPhoneWithoutScrolling`
+failed when it was a row under the buttons (picture area dropped below 250 dp). Recorder data,
+models and golden files are untouched (parity rule not affected).
+**Checked:** `:app:testDebugUnitTest` 14/14 incl. new `TestLogTest` (files + headers, derived
+times on known inputs: total 350 ms etc., switch on/off from the screen writes meta/status and
+closes); `:app:assembleDebug` OK; screenshots of the header at 411 dp and 360 dp wide look right.
+`tests/tools/app_timing_stats.py` checked on a synthetic log with known answers. **Not run on a
+phone yet** (no device on adb). Committed in `4be5d2a1` on `android-app` (one commit with the
+sentence strip) and released as pre-release `app-2026-11-28d`. APK to use:
+`D:\College\Thesis\AISL-A_app_2026-11-28d.apk` (= the release asset; timing log + T5 v2 + sign→
+sentence strip). `..._combined.apk` is the same source built from the working tree; the older
+`..._timing-log.apk` has the old T5 and no sentence strip.
+**Expected finding (reasoning, not measured):** live mode runs every 300 ms (`LIVE_PERIOD_MS`), so
+`wait` is 0–300 ms, plus ~115–130 ms camera delay (`capture_to_analyzer` median in the pilot
+takes): total p95 will likely be > 350 ms. Options: shorter live period, report camera delay
+separately, or reword the SO4 breakdown. Decide after the first real log.
+
+## 16. Ethics review (URERB / RERC project 2026-291)
+
+Files live **outside the repo** in `D:\College\Thesis\Documents\`. Project leader on the ethics
+application = Miguel Andrei B. Abad (Andrei); he uploads via the URERB "Application for Ethics
+Review" Google Form and signs Form 7A. Adviser on all ethics forms: Melvin K. Cabatuan.
+
+### 16.1 History
+- **Round 1:** submitted 2026-10-02. Review dated 2026-10-14 asked for: token of appreciation,
+  recruitment letter template, funding statement in the ICF, clearer data description, benefits.
+- **Round 2:** resubmitted 2026-10-23. Sources: `Documents/2026-291_Ethics_Resubmission_Files/`
+  (docx), `..._PDFs/`, `..._Drafts/`. What was actually uploaded is in JP's
+  `D:\Downloads\Ethics-20261201T015651Z-1-001.zip` (copied from the team Drive on 2026-12-01).
+  Checked 2026-12-01: the uploaded consent forms, instruments and proposal PDF are byte-identical
+  to the local PDFs; the uploaded 6A, 7A and recruitment letter PDFs have the same text as the
+  local docx, but 6A and 7A carry pasted signatures (the local docx have none). The round 2
+  proposal exists **only as a PDF** (`PRO1_Proposal_Ethics_Resubmission_23_October_2026.pdf`, made
+  in a Google Doc this session could not find on JP's Drive; the team's main proposal doc,
+  owned by Khyler, does **not** contain §1.7.2 or the participant budget).
+- **Round 3 (this one):** URERB Form 4F review dated **2026-11-18**, letter (Form 20B) dated
+  2026-11-20, decision **Minor Modifications**, due **2026-12-01**. Files:
+  `D:\Downloads\2026-291-URERB-FORM-4F-Review-Results3.docx`,
+  `D:\Downloads\2026-291-URERB-Form-20B-Review-Result-Modifications-Required.docx-2-1.pdf`.
+  The only comments are about compensation: remove the bespoke certificate of appreciation
+  (confidentiality: it could identify participants) and the negotiated professional fee (looks
+  like an inducement); give a fixed amount/token (e.g. 500) to all participants, the same for everyone.
+  Form 4F still shows the wrong adviser (Dr. Retchell L. Morales), college (RVRCOB), team (N/A)
+  and dates (April 2025–Aug 2027), the same errors we asked them to fix in round 2.
+
+### 16.2 What was done on 2026-12-01 (Claude, at JP's request "just access whatever u need. make no mistakes")
+Output folder: `D:\College\Thesis\Documents\2026-291_Ethics_Resubmission_2_Files\` (docx + PDF of each):
+- `FSL_Signer_Consent_{English,Filipino}_version_4_1_December_2026`,
+  `Text_and_Speech_Evaluator_Consent_{English,Filipino}_version_4_1_December_2026`:
+  section "Appreciation and any agreed payment" → "Token of appreciation" / "Token ng
+  pasasalamat"; the "Payment and expense agreement before consent" fill-in block deleted;
+  privacy sentence now says the signed token receipt is kept with consent records. Token text
+  (EN): "Every participant will receive a token of appreciation of PHP 500 in cash at the end
+  of the session. The amount is the same for all signers and evaluators and is not negotiated.
+  You will still receive the full PHP 500 if you stop early or withdraw. No certificate,
+  professional fee or other payment will be given. You will be asked to sign a receipt when you
+  receive the token." Changes on page 2 of each form. Footer → Version/Bersiyon 4.
+- `Institutional_Recruitment_Letter_Template_version_3_1_December_2026`: appreciation paragraph
+  replaced with the same fixed PHP 500 token; date + version labels updated.
+- `URERB_Form_6A_2026-291_version_3_1_December_2026`: §5.1 compensation paragraph, the
+  "Will participants receive compensation?" line, §5.4 withdrawal sentence, §9 data list
+  ("signed token receipts"), version labels. Budget now **PHP 3,000–5,000** total
+  (6–10 participants × 500), **PHP 750–1,250 per researcher**. Changes on pages 3–4 (Word render, 7 pages).
+- `PRO1_Proposal_Ethics_Resubmission_version_3_1_December_2026.pdf` (proposal v3): edited the
+  round 2 PDF directly with PyMuPDF (script: `Documents/2026-291_Ethics_Round3_build_scripts/build_proposal.py`; the docx edits are
+  `build_docs.py` and `build_7a.py` in the same folder, PDFs made with Word via `topdf.ps1`):
+  §1.7.2 "Participant token of appreciation" (printed p. 38), "Total participant budget and
+  funding" + one sentence in "Risks, breaks and withdrawal" (p. 39), one sentence in "Records,
+  confidentiality and retention" (p. 40), Table 2 totals: participant allocation PHP 3,000–5,000,
+  **overall project total PHP 5,706–7,706** (equipment subtotal PHP 2,706 unchanged) and the note
+  under it (p. 43). Same fonts (Times-Roman/Bold base-14), same 20 pt line pitch.
+- `URERB_Form_7A_2026-291_version_3_1_December_2026`: cover letter with two response rows
+  (research project; ICF), page references, and a repeated request to fix the Form 4F details.
+  **Unsigned**: Andrei and Dr. Cabatuan must sign it (round 2's 7A had their signatures pasted in).
+- Highlighting: all **round 2 highlights were removed** from every document (in the proposal PDF
+  the 123 yellow `1 1 0 rg` fills were recoloured white; a pixel check confirmed that on the 102
+  unedited pages the only change is yellow→white and the text is identical). Only round 3
+  changes are yellow. Deletions are not shown in the documents; Form 7A describes them.
+- Data Gathering Instruments v2 not resubmitted: they contain no compensation terms (checked).
+- Verified: all eight PDFs scanned, no certificate/fee/old-budget wording left; amounts agree.
+
+### 16.3 Decisions made by Claude without asking (JP: confirm or change)
+1. **PHP 500 cash** per participant (the reviewer's own example; 10 × 500 = 5,000, the bottom of
+   the round 2 budget range).
+2. **Full token even if the participant stops early or withdraws.** Andrei's round 2 notes
+   (`Andrei_Consolidation_Notes_2026-291.docx`) flagged that taking it away would be a penalty
+   for withdrawing.
+3. Given **at the end of the session**, **signed receipt** kept with the consent records (not
+   with the coded data, for confidentiality). No expense reimbursement either: anything negotiable
+   would bring back the "negotiated payment" problem.
+
+### 16.4 Still to do / open issues
+- Andrei: sign Form 7A; put back the 6A signature page (round 2 used signatures from 2026-09-23);
+  upload all files in the Google Form as **Resubmission** by 2026-12-01.
+- **Fixed later on 2026-12-01 (JP: "do what u think is best"):** (a) the signer session was 90 min
+  in the consent forms, 6A and letter but 120 min in proposal §1.7.2 (printed p. 37) and in round 2's
+  signed 7A. The proposal now says ~90 min (60 recording + 15 fitting/calibration + 15 breaks), the
+  team's planning figure from Andrei's notes. (b) The proposal's AI Disclosure (p. 93) and AI
+  Compliance Table (p. 94, "Proposal writing" row) now say Claude helped with the round 3 edits.
+  Form 7A v3 has a third row explaining both. A positional word diff checked that every new or
+  changed word in the proposal is highlighted.
+- The proposal PDF has no editable source. The next proposal revision should start from this v3 PDF
+  or from the team's Google Doc copy, if one exists.
+
+## 17. "FE" models (2026-11-30) + the adviser's robustness requirement (2026-12-01)
+
+*(Section added 2026-12-01, numbered 17, placed here before §10. Nothing built yet: this is
+what was found and what is proposed. Proposals are NOT approved by JP until he says so.)*
+
+### 17.1 What the adviser asked (JP, 2026-12-01, after a meeting with Dr. Cabatuan)
+
+JP: "he really emphasized that we needa show why multimodal is better than unimodal computer
+vision and unimodal glove. we really need to show its robustness." and "our prof really wants to
+see a sign that doesnt work with computer vision only, that is fixed with multimodal".
+JP's own points: (a) the app's multimodal mode refuses to answer unless BOTH camera and glove
+work, which defeats the purpose: it should keep running when one fails; (b) train on three
+versions of the data (both, vision zeroed, glove zeroed); (c) do signs with movement need the IMU?
+
+### 17.2 The five new checkpoints (from Andrei's Drive zip `THESIS_MODELS_FE`, dated 2026-11-30)
+
+Copied to `models/checkpoints/fe_2026-11-30/`. Read with `models/pth_reader_np.py` (= the old
+`pth_reader.py` plus plain numpy arrays, still no torch, still refuses unknown pickle globals;
+the old reader refuses these files with "blocked global numpy._core.multiarray._reconstruct").
+
+| File | arch | Weights | Last val_acc |
+|---|---|---|---|
+| `unimodal_vision_fe.pth` | `cnn_bilstm` | 27 561 | 1.0 |
+| `unimodal_glove_fe.pth` | `cnn_bilstm` | 27 561 | 1.0 |
+| `multimodal_fe_no_drop.pth` | `cnn_bilstm` | 27 561 | 1.0 |
+| `multimodal_fe_moddrop.pth` | `cnn_bilstm` | 27 561 | 1.0 |
+| `dualbranch_fe_moddrop.pth` | `dual_branch_cnn_bilstm` | 36 016 | 1.0 |
+
+Unlike the 2026-11-16 files, **these store their own settings** (same in all five):
+`in_channels 102`, `window_size 60` (= 2 s at 30 Hz, was 120), `stride 5`, `conv_padding 0`
+(was inferred 1 for the old ones), `pooling last_step`, `spec_version 4`, `feature_cols`,
+`vision_group_idx` (0–62), `glove_group_idx` (63–101), `scaler_mean` / `scaler_std` (a
+StandardScaler IS used now), `history` (80 epochs), `class_to_idx`.
+- **Correction (see §17.5): the leakage suspicion below is wrong, the split is per recording.**
+- **Classes unchanged: `B, E, F, L, R, U, i-love-you`. All seven are static handshapes; there is
+  no sign with movement.**
+- 102 features = **63 vision**: `g_valid`, `g_x1…g_z20` (60; the always-zero wrist and the `t`
+  column are gone), `g_px`, `g_py`; **39 glove**: `glove_valid`, `flex1..5`, `acc_x/y/z`,
+  `gyro_x/y/z`, then 27 engineered ones: `flex_d21, flex_d32, flex_d43, flex_d54, flex_d13,
+  flex_d14, flex_d15, flex_mean, flex_std, flex_range, dflex1..5, acc_mag, gyro_mag, acc_sma,
+  gyro_sma, acc_ux, acc_uy, acc_uz, theta_x, theta_y, theta_z, jerk_mag, ang_acc_mag`.
+  The two valid flags have scaler mean 0 / std 1 (passed through unscaled).
+- The off-by-4 mask of §14.2 is fixed: vision model's conv weights are untouched for channels
+  63–101, glove model's for 0–62 (same init-range test as §14.2).
+- Dual branch: `v_conv` Conv1d(63→32,k3) + `v_bn`, `g_conv` Conv1d(39→32,k3) + `g_bn`, concatenated
+  (64) → BiLSTM(64→32, bidirectional) → `bn2` → `fc`(64→7).
+- **"moddrop" = modality dropout = JP's idea (b) is already in these two files.** How exactly
+  (probability, zeroed before or after the scaler, whether the valid flag is also set to 0) is
+  NOT stored: ask Andrei.
+
+**Cannot run in the app yet.** `SignModel.kt`/`.aislm` assume 79 inputs, 120 steps, no scaler,
+one conv. The 27 engineered features' formulas (window of `acc_sma`, units of `theta_*`, how
+`dflex`/`jerk` are differenced, what happens at invalid steps) are not in the checkpoint and
+cannot be recovered from weights: **the training notebook is required** (same ask as §14.4-1).
+
+**Warning signs in the numbers (tell the adviser nothing until checked):** every model has
+val_acc 1.0, three of them already in epoch 1 while train_acc was 0.94–0.96. With 60-step windows
+at stride 5 cut from 4 s takes, neighbouring windows overlap by 55 steps; if train/val was split
+per window (not per take or per signer) the validation set is nearly a copy of the training set.
+Also glove-only = 1.0 although R and U differ only by crossed fingers, which 5 flex sensors
+should hardly see. Needs the split code (test UT-08).
+
+### 17.3 Assessment given to JP (2026-12-01, Claude; proposals)
+
+1. **Agree: multimodal must not require both inputs.** Today `SignModel.Need.REQUIRED` for both
+   in the multimodal `.aislm` headers, and `InferenceActivity` shows no answer when no hand was
+   tracked or `gloveValidFrac == 0`. With a moddrop model the rule becomes: answer with whatever
+   is alive, show which input is missing, refuse only when both are gone. The missing input must
+   be fed exactly as it was in training (see the question for Andrei above).
+2. **On clean data there is nothing to show**: all three kinds score 100 % on 7 easy static
+   signs. The claim to prove is not "higher accuracy" but (i) each single modality has a failure
+   the other one covers and (ii) the fused model degrades gracefully.
+3. **Movement:** the camera features are wrist-centred and palm-scaled, so finger shape is seen
+   but hand travel only through `g_px, g_py` (2 values, image-plane only, disturbed by the
+   handheld phone moving, lost with motion blur/leaving the frame). The IMU measures movement
+   directly at 50 Hz. So camera = partly, IMU = the reliable source. Current classes cannot test it.
+4. **Signs proposed for the demonstration (need the team's/FSL check):** same handshape, differs
+   only by movement → vision-only confuses, glove/IMU separates: **I vs J**, **index-point (D/1)
+   vs Z**, N vs Ñ. Same finger bend, differs by spread/crossing → glove-only confuses, camera
+   separates: **U vs V vs R** (U and R are already in the set). Fusion gets both groups.
+5. **Evaluation proposed:** 4 models (vision, glove, fused no-drop, fused moddrop) × conditions
+   (normal; camera: low light with lux values, hand partly out of frame, occluded, fast motion;
+   glove: BLE off, one flex unplugged, bad calibration), split by signer or at least by take,
+   per-class confusion matrices. First offline on the test set (zero / corrupt one modality),
+   then a few physical runs on the phone.
+
+### 17.4 JP's answers (2026-12-01)
+
+- **Movement signs:** can be added later, no deadline ("we'll be the ones signing just as an
+  arbitrary test"). So the team signs them themselves; not part of the participant protocol.
+- **Dataset:** JP does not know the number of signers/takes; it was recorded **with the phone app**.
+- **What the adviser wants as evidence: a video** (not specified further: assume a screen/phone
+  recording of the app showing vision-only failing, glove-only failing, fused model still right).
+- **Training notebook/dataset:** JP does not have it and will ask Andrei "later". Searched JP's
+  Google Drive on 2026-12-01 (titles with THESIS_MODELS / moddrop / dualbranch, and all
+  notebooks changed since 2026-11-10): only Andrei's `TestT5Small.ipynb` is shared with JP. The
+  sign-model notebook and dataset are NOT shared with him.
+- **What to ask Andrei for (exact list):** (1) the notebook/script that trained the
+  `THESIS_MODELS_FE` files; (2) the dataset folder of `_norm.csv` takes (or the raw takes);
+  (3) how train/val was split (per window, per take or per signer); (4) how modality dropout
+  works: probability, zeroed before or after the scaler, is `g_valid` / `glove_valid` set to 0.
+- Not urgent for today; it is the blocker for putting the FE models in the app and therefore for
+  filming the video with the real fused model.
+
+### 17.5 Training notebook received; what it settles (2026-12-01)
+
+JP sent `PRO2_THESIS_GloveFE_ModalityDropout_v2.ipynb` (Andrei's, no cell outputs) and one take
+`S01_i-love-you_rep01` (raw + `_norm.csv`). Copies: `models/notebooks/`, `models/samples/`.
+The dataset itself (`THESIS_TEST.zip` on Andrei's Drive, folder `data_norm`) is still NOT here.
+
+- **Correction to §17.2:** the split is **per recording** (`train_test_split` on the file list,
+  80/20, stratified by sign, seed 42), so overlapping windows do NOT leak into validation. The
+  100 % scores are honest for this dataset; they are still 7 easy static signs, and validation
+  is used as the only held-out set (no separate test set, signer split unknown).
+- **Features (spec v4, 102 columns):** made from the app's 79-column spec v3 take. Drops `t`,
+  `g_x0/y0/z0`; vision values × `g_valid`; glove values × `glove_valid`; 27 engineered glove
+  columns (formulas in `models/fe_v4.py`, copied unchanged from the notebook's Cell 3):
+  flex differences, per-step flex mean / population std / range, `dflex` = step difference × 30
+  only where this and the previous step are valid, `acc_mag`, `gyro_mag`, `acc_sma`, `gyro_sma`
+  (sum of absolute values of the 3 axes, per step: not a time average), `acc_u` = acc /
+  (|acc| + 1e-6), `theta` = running sum of gyro/30 **from the first row of the take** (valid
+  steps only), `jerk_mag`, `ang_acc_mag`. Everything computed in float32.
+- **Scaler:** mean/std per column from valid steps of the training recordings (stored in every
+  checkpoint, identical in all five); flags stay 0/1; features of an invalid step are set back to
+  0 after scaling.
+- **Windows:** 60 steps, stride 5, cut from the 120-step take after features + scaling → 13
+  windows per take. Augmentation ×5 (time warp, scale, jitter) on training only.
+- **Modality dropout (the two `moddrop` files):** per training sample 30 % vision group zeroed,
+  10 % glove group zeroed, 60 % untouched. "Zeroed" = all columns of the group **including its
+  valid flag** set to 0.0 after scaling. So in the app a lost sensor = that group all zeros.
+  The unimodal models are the same network with the other group zeroed the same way.
+- **Sample take quality:** 57 camera frames in 4 s (~14 fps); 98 of 120 steps valid for the
+  camera AND for the glove (identical flags: the glove is sampled at camera-frame times, so a
+  camera gap also blanks the glove).
+
+### 17.6 Built on 2026-12-01 (JP approved the plan; two sub-agents did the Kotlin work)
+
+**Python side (done, run):**
+- `models/fe_v4.py`: the notebook's `engineer_glove_features` / `apply_valid_scaler`, the
+  reference for Kotlin `FeatureV4.kt`.
+- `models/pth_reader_np.py`: checkpoint reader that also accepts plain numpy arrays.
+- `models/export_models.py`: second family `FE_MODELS` (`export_fe`), reads all settings from the
+  checkpoint. **9 `.aislm` files** in `shared/models/` now. New header keys:
+  `feature_pipeline=v4_fe`, `arch`, `seq_len=60`, `window_stride=5`, `take_len=120`,
+  `vision_cols=0-62`, `glove_cols=63-101`, `feature_cols`; tensors start with `scaler_mean`,
+  `scaler_std`. Old four: `order` 11–14, titles start with "Old ". New: order 1 "Fused (robust)"
+  (`multimodal_fe_moddrop`), 2 "Fused, dual branch (robust)", 3 "Fused (no dropout training)",
+  4 "Vision only", 5 "Glove only". The two moddrop models have `camera=optional`,
+  `glove=optional` (= "robust": at least one needed).
+- `models/make_model_golden_v4.py` → `shared/golden/sign_model_v4/` (real PyTorch 2.15.0 CPU,
+  notebook module classes, `strict=True`): 4 cases × 3 conditions (as is / vision zeroed / glove
+  zeroed) × 13 windows × 5 models, plus the feature matrices. Run with a throwaway venv
+  (`pip install torch --index-url https://download.pytorch.org/whl/cpu --extra-index-url
+  https://pypi.org/simple`, then `numpy pandas`); the first attempt without the extra index failed.
+- **Seen in `summary.csv` (important for the video):** an **all-zero input makes the unimodal
+  models answer "i-love-you" with 99–100 %** (vision model with vision zeroed, glove model with
+  glove zeroed), and the no-dropout fused model also says "i-love-you" on the random case's
+  zeroed inputs less confidently. There is no "no sign" class, so empty input = confident
+  i-love-you. Consequences: the app must never show an answer when no sensor delivered data
+  (`SignDecision` refuses), and **i-love-you must not be the sign used to demonstrate
+  robustness**: it is what the models say when they see nothing.
+
+**Kotlin core (done, `:core:test` 34/34):**
+- `android/core/.../FeatureV4.kt`: `engineer([T][79]) → [T][102]`, `scale(fe, mean, std)`.
+  Computed in `Float` in numpy's order: **bit-equal** to `fe_v4.py` on all 4 golden cases
+  (largest difference 0.0). Throws on NaN/inf in a valid step.
+- `SignModel.kt`: new `pipeline` ("v3" | "v4_fe"), `arch`, `windowStride`, `takeLen`,
+  `visionCols`, `gloveCols`, `robust` (= v4 and camera optional and glove optional),
+  `scalerMean/Std`; dual-branch forward pass. `logits()/predict()` take rows that are already
+  engineered + scaled for v4. Largest logit difference vs PyTorch over 780 windows: **5.8e-6**
+  (same top class everywhere); old four unchanged (≤ 2.7e-6).
+- `SignDecision.kt` = **the only place that decides what a model answers**:
+  `decide(model, x[120][79], live, blockCamera, blockGlove) → Result(pred, used, handValidFrac,
+  gloveValidFrac, windowsAnswered, windowsTotal)`. v4: features + scaler over all 120 rows, then
+  windows (take: 13 windows, probabilities averaged; live: the newest 60 rows). Per window a
+  sensor is *present* if the model uses it, it is not blocked, and its valid share is > 0
+  (need = required) or ≥ 0.5 (`MIN_PRESENT_FRAC`, need = optional). A used sensor that is not
+  present has its whole group zeroed (= training's modality dropout). A window answers only if
+  every required sensor is present and at least one sensor is present. `used` = BOTH / CAMERA /
+  GLOVE / NONE (majority of the answered windows). `pred == null` = no answer.
+- `SignWindow.withGridGlove(frameWin, gridWin)`: vision columns from the camera-frame window,
+  glove columns from a window sampled on the fixed 30 Hz grid.
+- Known oddities (left as they are): a *required* sensor counts as present with one valid step
+  (old behaviour; the screen warns under 50 %); the old glove model reports `used = BOTH` when a
+  hand is visible (its 4 leaked camera columns).
+
+**Inference screen (done, `:app:testDebugUnitTest` 23/23, screenshots in
+`android/app/build/inference_screens/`, looked at 00, 13, 15):**
+- Default model is now "Fused (robust)". For a robust model **nothing blocks** as long as one
+  input can deliver (camera running, or glove streaming AND calibrated): denied permission, no
+  hand, glove off or uncalibrated only show in the chips ("no permission · ignored", "not done ·
+  glove ignored"). With neither: banner "No camera and no glove data yet" + the reason per input.
+- Window building: for v4 models that use the glove, if the camera-frame window has glove data
+  in < 50 % of the steps (camera stalled) the glove columns come from the grid window
+  (`withGridGlove`); with no camera frames at all the grid window is used alone.
+- Two test switches under the chips: **"Block camera"**, **"Block glove"** (not saved across
+  restarts; hardware untouched; passed to `SignDecision.decide`; shown on the result card).
+- Result card line: "Based on: camera + glove" / "Camera lost · answered from the glove" /
+  "Glove lost · answered from the camera" / "No answer" + reason.
+- Third mode **"Compare"** next to Live / 4 s take: one 4 s take, then `unimodal_vision_fe`,
+  `unimodal_glove_fe`, `multimodal_fe_moddrop` on the same data, three rows (sign, percent, bar,
+  note). Captions (SentenceStrip) use the fused answer. Picking a model while in Compare switches
+  to "4 s take".
+- Glove panel caption is "Camera not available · glove only" when the model wanted the camera.
+- Test hooks: `testSensors`, `decide(...)`, `blockCameraOn/blockGloveOn` in `InferenceActivity`.
+- Not updated: `android/README.md` still says the screen test lists four models.
+
+**APK:** `D:\College\Thesis\AISL-A_app_2026-12-01.apk` (debug, 161,238,132 bytes, sha256
+`a6e4b2b7a2f38b35…`). **Not installed on a phone** (no device on adb), so camera, glove, the block
+switches and Compare are verified only by the JVM tests. Nothing committed, pushed or released.
+
+### 17.7 Filming checklist for the adviser's video (proposal)
+
+1. Install the APK, connect + calibrate the glove, pick **Compare**.
+2. Use B, E, F, L, R or U. **Not i-love-you** (§17.6: it is the answer to empty input).
+3. Shot A, everything working: three rows agree.
+4. Shot B, "Block camera" on (or cover the lens / dark room): Vision only = no answer or wrong,
+   Fused still right, line "Camera lost · answered from the glove".
+5. Shot C, "Block glove" on (or switch the glove off): Glove only = no answer, Fused still right.
+6. Shot D, model "Fused (no dropout training)" with one sensor blocked: refuses. That is the
+   contrast that shows why the dropout training matters.
+7. Still missing for "a sign vision alone cannot do": movement signs (I/J, point/Z) and V; needs
+   new takes + retraining with Andrei's notebook, then `python models/export_models.py` only.
+- Also still open: dataset from Andrei for an offline accuracy table per condition; the low
+  frame rate of the recording phone (~14 fps in the sample take).
+
 ## 10. Progress report notes (Report No. 5, Part C — sync method)
 
 Written earlier; still accurate in substance: (1) timestamp on arrival / single host clock,
@@ -1115,3 +1843,256 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
 - 2026-11-20 — Phone take CSV locations: phone `Android/data/com.aisla.app/files/data/<signer>/`
   (normalized: `files/data_norm/`); on PC `MediaPipe/data_phone_nothing/S01/` (glove worn),
   `MediaPipe/data_phone/S01/` (tablet, no glove), desktop `MediaPipe/data/S01/`.
+- 2026-11-21 — JP asked how to order on Aivon and whether something cheaper or local exists.
+  Aivon's quote calculator (not logged in, 46.5 × 68 mm, 5 pcs, ship to Philippines) showed:
+  boards $5, **$1 with the new-user first-order offer**; shipping DHL $26 / FedEx IP $15 /
+  UPS $19, **all shown as $0 under the same new-user $30 discount**. So roughly $1 for a first
+  order, about $20 without the discount (boards $5 + FedEx $15). Calculator numbers only: the
+  checkout total was not seen (needs JP's account). Web search found **no Philippine bare-board
+  fab with published prices**; names from SEO listicles were not verified, Imbento (Cebu)
+  advertises thesis PCB prototypes but no price. Philippine de minimis is PHP 10,000 (no duty
+  or VAT below it); one DHL page mentions a PHP 430 per-waybill charge, unconfirmed. Advice
+  given: stay with Aivon. JLCPCB ($2–4 for 5 boards, Philippines shipping not looked up) is the
+  fallback. Still nothing uploaded or ordered.
+- 2026-11-21 — JP asked what assembly (PCBA) by Aivon would cost. Their PCBA calculator
+  (`aivon.com/pcba-quote.html`, not logged in; 5 pcs, 46.5 × 68 mm, single side, 5 unique
+  parts, 0 SMD joints, 70 through-hole joints, parts supplied by Aivon) gave **$75 assembly
+  labour for 5 boards ($15 each)**, parts not included (quoted within 24 h after a BOM
+  upload), boards and shipping extra. 70 joints = R1–R5, C1–C5, J1–J5, J6 and the two 1×19
+  sockets; the MPU6050 module (8 joints) and the DevKit were left out because they are
+  modules the team already has. Advice given: do not buy assembly, the board is all
+  through-hole and hand-solderable (that was the design goal, §13.6). Aivon payment methods:
+  PayPal or credit card (their FAQ). Nothing ordered.
+- 2026-11-21 — JP chose bare PCBs only and put the order in his Aivon cart himself: order
+  no. `H2P-Y1R-AI41281S`, custom name "NACC Thesis", 5 pcs, 46.5 × 68 mm, 1.6 mm, 2 layers,
+  **Matte Black mask, White silkscreen**, HASL with Lead, Project File Confirm = Yes, 24 h
+  build. Product cost $14 (Matte Black costs more than green's $5), new-user coupon −$13,
+  subtotal $1.00, shipping "TBD" until checkout. Cart status "Aivon auditing" (their file
+  review). **Not checked out or paid yet** as of this entry. When Aivon sends the production
+  file to confirm, compare it with `hardware/pcb/v1/fab/gerbers/` (78 plated holes, 6
+  unplated 3.2 mm holes, 68 × 46.5 mm outline).
+- 2026-11-21 — JP: "okay done" (order placed). He wants to build his own glove on the new PCB
+  next to the teammate's prototype. Gave him the full parts list for one glove and logged it
+  with the order status in §13.11. Open: which flex sensor model the prototype uses.
+- 2026-11-21 — JP asked about a strap-on-finger (gloveless) build and whether a 2.2" flex
+  sensor from a Shopee listing is enough. Shopee blocked the AI's visit, so the listing itself
+  was not checked; size advice given from general knowledge (§13.12). Nothing bought.
+- 2026-11-21 — JP asked which PCB and enclosure pictures can go in the progress report. Picked
+  8 existing renders/drawings (table in §13.12), converted the enclosure V3 dimension drawing
+  from SVG to PNG (`hardware/enclosure/v3/freecad/drawings/AISL-A_V3_views.png`). Flagged that
+  the PCB renders are green while the ordered boards are matte black. No design file changed.
+- 2026-11-21 — Teammate Khyler asked for the "PCB view". Exported the 2D layout from KiCad:
+  `hardware/pcb/v1/renders/07_layout_front_copper.png` and `08_layout_back_copper.png`
+  (§13.12 rows 9-10, PCB README files table). Board file not changed.
+- 2026-11-21 — Aivon sent the production file to confirm (`3zr88w.zip`, factory no.
+  `AIV-2Y8259813`). Compared with our Gerbers using the new
+  `hardware/pcb/v1/compare_with_fab_files.py`: 84/84 holes in place, outline identical,
+  copper/mask/print the same apart from normal factory preparation (copper pulled 0.25 mm
+  back from the edge, drill oversize, mask slightly larger) and their number `8259813` printed
+  small on the front. Told JP to pick "The file is correct". Record in
+  `hardware/pcb/v1/fab/aivon_production_2026-11-21/`, write-up in §13.13. Found on the way:
+  our ground fill reaches the board edge (fix in a v2). JP also asked if the 98 mm enclosure
+  is too big; explained 98 is with the strap loops (box 74 x 59 x 29) and listed ways to
+  shrink it. No design file changed.
+- 2026-11-21 — JP: "yes shorten the enclosure". Enclosure V3 revised in both the FreeCAD
+  master and the Blender picture script: strap loops removed, strap channel under the box.
+  98 x 58.9 x 29.4 -> **74 x 58.9 x 33.0 mm**. Checks clean (0 mm3 overlaps, same clearances),
+  print files, drawing and six pictures regenerated (§13.14, V3 README). Width not reduced:
+  the "thinner walls" idea the AI had offered does not work with this lid fixing. Not printed.
+- 2026-11-28 — Adviser (Dr. Cabatuan) gave the "PRO2 Testing Requirements and Test Matrix"
+  (`D:\Downloads\PRO2_Testing_Requirements_and_Test_Matrix.docx`): every SO needs >= 1 test
+  with a pass criterion set *before* testing, levels UT/IT/ST/PT/EH/RT, N trials with mean,
+  spread, worst case, raw data + dated logs in the private GitHub repo, failed tests reported
+  with corrective action, and an unedited captioned video per Test ID. Validated only when a
+  significant SO passes with data + video. AI mapped SO1–SO6 (thresholds from the latest
+  manuscript) to draft test IDs for JP; nothing built or measured yet. Known gaps against the
+  pass criteria: SO2 >= 30 fps not met (~20 fps Pad 6, CPU MediaPipe); SO1 <= 20 ms latency
+  not measured end to end; SO3–SO6 need the real dataset first.
+- 2026-11-28 — T5 gloss-to-text size check + int8 export. JP asked why the T5 zip is 1 GB when an
+  SO caps the model at 100 MB. Contents (1.6 GB unzipped): `best_model/` 231 MB (T5-small, ~60 M
+  params, fp32) + `checkpoints/checkpoint-40` and `-150`, each 231 MB weights + 462 MB
+  `optimizer.pt` (Adam state, training-resume only). Only `best_model/` is needed for inference.
+  Wrote `models/export_t5_onnx.py` (encoder + decoder ONNX opset 17, decoder without KV cache,
+  onnxruntime dynamic int8 weights, then a PyTorch vs int8 greedy comparison). Result in
+  `models/t5_onnx/`: encoder_int8.onnx 34 MB, decoder_int8.onnx 56 MB, tokenizer.json 2.3 MB =
+  92 MB. On the 20 unique glosses of `gloss_dataset_sample.csv`: fp32 16/20 exact, int8 16/20
+  exact, int8 == fp32 on 18/20 (differences: "THANK YOU" loops in both; "FATHER GO STORE NOW"
+  int8 drops "the store", fp32 says "Father Father …"). Log in `models/t5_onnx_check.txt`.
+  Gotchas found: (1) `model.config.use_cache = False` makes transformers 5.24 `generate()` emit
+  garbage; (2) `torch.onnx.export` on a fresh wrapper module leaves the model in train mode
+  (dropout on) — call `model.eval()` after exporting. Source weights extracted to
+  `models/t5_src/` (git-ignored, 231 MB). The venv (torch 2.15 CPU, transformers 5.24.1,
+  onnxruntime 1.32) was a throwaway in the session scratchpad. Nothing committed; no input
+  prefix was used (outputs match the references without one). Not yet in the Android app.
+- 2026-11-28 — JP: "whats the filled in test matrix? u wont be making up any values right. just
+  do whatever you can that doesnt require testing, then we'll do the testing with the glove".
+  Built `tests/` (§15): TEST_PLAN.md (37 tests, `*` = proposed criteria to agree), the adviser's
+  template filled with the plan only (`tests/AISL-A_Test_Matrix_DRAFT.docx`, no results), and
+  logging/analysis tools (take_stats, static_hold, glove_log, glove_stats, build_matrix_docx).
+  Firmware got a `PRINT_TIMING_US` flag (off; compiles both ways; not flashed). Found by
+  calculation: the flex RC filter cutoff is ~160–320 Hz vs SO1 ≤ 25 Hz (2.2 µF cap fixes it, same
+  footprint). Nothing measured, nothing committed.
+- 2026-11-28 — T5 test screen in the Android app (JP: "add another menu to test the t5 without
+  the glove"). New `T5Activity` + `activity_t5.xml`, opened by a new button on the recorder
+  screen: gloss input (upper-cased), Translate, the 20 training glosses grouped as in the T5
+  notebook (tap = translate), ✓/✗ vs the training sentence, ms + input tokens, "Run all 20"
+  score, and a "Stop at the first sentence end" switch (default on; off = raw Python output).
+  Kotlin port in `:core`: `T5Tokenizer` (SentencePiece Unigram Viterbi from `t5_vocab.txt`, NFKC,
+  Metaspace, fused unk, HF clean-up) and `T5Translator` (onnxruntime 1.32.0, greedy, no KV cache).
+  `models/make_t5_golden.py` writes `models/t5_onnx/t5_vocab.txt` and
+  `shared/golden/t5_golden.tsv` (20 glosses + 8 tokenizer edge cases). `T5Test` (4 tests):
+  Kotlin token ids, decoded text and int8 ONNX greedy ids = Python on all 28; stop rule makes
+  "THANK YOU" → "Thank you.". `T5ScreenTest` (Robolectric, layout only; the native onnxruntime
+  can't run there). All `:core:test` + `:app:testDebugUnitTest` green, `:app:assembleDebug` OK.
+  Gradle: `onnxruntime` (compileOnly + test) in core, `onnxruntime-android` in app, `.onnx`
+  noCompress, the 3 T5 files added to `sharedAssets` (build now needs `models/t5_onnx/`), and
+  `abiFilters = arm64-v8a` (APK was 291 MB with 4 ABIs, now 153 MB; all team phones are arm64;
+  add "x86_64" for an emulator). APK copied to `D:\College\Thesis\AISL-A_app_2026-11-28.apk`.
+  Not run on a phone yet (none connected).
+  **Pushed + released (JP: "just push it to github and do a release"):** commit `6d38aff8` on
+  `android-app` = only the 24 T5 files (app + core + Gradle + README, `models/t5_onnx/` incl.
+  both .onnx, export/golden scripts, `shared/golden/t5_golden.tsv`). Left out on purpose:
+  HANDOFF.md (other sessions' uncommitted §13/§15 work in it), hardware/, the glove .ino, and
+  the test-matrix session's InferenceActivity/GloveBle/TestLog/tests changes. Pushed together
+  with the older local commit `eb8649e1` (handoff, 2026-11-20); this also updates PR #1.
+  GitHub warned decoder_int8.onnx (55.8 MB) is over its 50 MB recommendation (limit is 100 MB);
+  no LFS. The release APK was built from a clean worktree of `6d38aff8` (all 33 core + app
+  tests green there), not from the working tree. Pre-release `app-2026-11-28`, asset
+  `AISL-A_app_2026-11-28.apk` (160,259,252 bytes, sha256 e0e8b09d…c676c). The repo is public, so
+  the APK (and the T5 weights in git) are public. Leftover folder `D:\College\Thesis\rel_wt`
+  (the temporary worktree, already unregistered from git) can be deleted by hand.
+- 2026-11-28 — JP asked what to buy while the PCBs are in production and what e-Gizmo has.
+  Checked e-Gizmo's site live (table at the end of §13.11): ESP32 38-pin, headers, resistors,
+  capacitors, 2-pin connectors and cables, screws, USB cable in stock; MPU6050 out of stock;
+  no bend-type flex sensor at all. Nothing bought.
+- 2026-11-28 — JP: "Yes, build it" (the app timing log for PT-06/PT-07). Built (§15.4): "Timing
+  log" switch in the Inference screen's top bar → `files/testlog/<time>/` (frames, predictions
+  with every timing point, status, events, meta incl. BLE RTT); new `TestLog.kt`, hooks in
+  `InferenceActivity.kt`, `nPackets` counter in `GloveBle.kt`; new `TestLogTest` (2 tests);
+  `tests/tools/app_timing_stats.py` (PT-06 breakdown + PT-07 checks), checked on synthetic data.
+  `:app:testDebugUnitTest` 14/14, APK `D:\College\Thesis\AISL-A_app_2026-11-28_timing-log.apk`.
+  Coordinated with the T5 session (no shared files). Not run on a phone; nothing committed.
+- 2026-11-28 — T5 fix: the missing input prefix. JP ran release `app-2026-11-28` on his phone
+  (17/20 with the stop rule, 36 ms/gloss, "FATHER GO SCHOOL" → "Father Father is going to
+  school.") and sent the training notebook `D:\Downloads\TestT5Small.ipynb`. It prepends
+  `"translate gloss to English: "` to every gloss (cell 2) and decodes with 4 beams; my export
+  had used no prefix (nothing in config.json says so; the outputs looked plausible without it).
+  Python check (fp32 + int8, greedy + 4-beam, prefix on/off): with the prefix all four get
+  20/20 training glosses and 4/6 held-out (the notebook's 5 + FATHER GO SCHOOL; same 2 misses
+  as the notebook: "HELLO MOTHER HOW YOU" → "...my friend/sister...", "GOOD MORNING FRIEND" →
+  "Good morning."); without it 16/20. Greedy = beam on all of them, so the app stays greedy.
+  Changed: `T5Translator.PREFIX` added to every input, `prefixTokens` (5); stop rule now
+  default OFF ("safety stop"); `T5Activity` adds the notebook's `vocab_words` validation
+  (rejects empty / punctuation-only / unknown words, `rejectReason`), the 5 held-out glosses as
+  a separate group, "Run all" with separate training / unseen scores, token line hides the
+  prefix. `export_t5_onnx.py` + `make_t5_golden.py` use the prefix; golden now 38 inputs
+  (training, held-out, the notebook's edge cases, tokenizer cases); `models/t5_onnx_check.txt`
+  now 20/20. The .onnx files are byte-identical after re-export. New tests:
+  `T5Test.allTwentyTrainingGlossesAreExact`, `T5ScreenTest.validationRejectsLikeTheNotebook`.
+  All 36 core + app tests green, assembleDebug OK. Not committed, not released (the working tree
+  also holds the test-matrix session's InferenceActivity/GloveBle/TestLog edits; a release must
+  be built from a clean checkout of the commit, like `6d38aff8` was).
+- 2026-11-28 — T5 word pad, release 28b, bigger dataset (JP: "make the bigger dataset and push
+  the fix", "tap the words, not have to type it"). (1) Word pad on the T5 screen: the notebook's
+  30 `vocab_words` as chips in `WordFlowLayout` (labels People/Greet/Feel/Do/Place/Time stay on
+  the row of their first word, tag `KEEP_WITH_NEXT`), tap = append, ⌫ = remove last word
+  (`T5Activity.addWord/removeLastWord`, `WORD_GROUPS` must equal `VOCAB`, tested). The safety
+  switch moved to a settings card at the bottom. (2) Commit `c4a9dd76` (prefix fix + word pad +
+  dataset v1), built from a `git archive` export of the commit in `D:\College\Thesis\rel_c4a`
+  (35/35 tests: everything but the test-matrix session's uncommitted TestLogTest), pushed,
+  pre-release `app-2026-11-28b` (APK 160,276,439 bytes, sha256 0631c12c…bbe88, also
+  `D:\College\Thesis\AISL-A_app_2026-11-28b.apk`). (3) `models/t5_data/`:
+  `make_gloss_dataset.py` → 1,572 unique pairs over the 30 words from fixed sentence rules
+  (asserts it reproduces the notebook's 20 training sentences and 5 held-out references), split
+  1179/157/236 with no gloss in two files, originals in train, held-out in test;
+  `TrainT5Small_v2.ipynb` (Colab, plain t5-small, `save_only_model=True` so no 462 MB
+  optimizer.pt, scores the test set separately); `train_t5_local.py` (same recipe, PyTorch loop).
+  First run: retrained model 230/236 — 5 misses were MY rule bug ("but Mother is" vs "Hello
+  mother"); fixed to sentence-start capitalisation only, dropped "X is sad but Y is sad".
+  Commit `37940385` (pushed): retrained t5-small, 3 epochs on CPU (~5 min; val 157/157 from
+  epoch 1): test 236/236, notebook held-out 5/5, originals 20/20, WER 0.000; current notebook
+  model on the same test: 63/236, WER 0.325 (`models/t5_data/train_log.txt`). Caveat: the test
+  sentences come from the same rules, so 100 % = it learned these patterns, not free English.
+  The retrained model is in `models/t5_v2_src` (git-ignored), not exported, not in the app —
+  waiting for JP/team. Leftover export folders `D:\College\Thesis\rel_wt` and
+  `D:\College\Thesis\rel_c4a` can be deleted by hand (the session's safety check blocks it).
+  HANDOFF.md itself still not committed (other sessions' notes in it).
+- 2026-11-28 — T5 v2 swapped into the app (JP: "Yes, swap it in"). `export_t5_onnx.py
+  models/t5_v2_src models/t5_onnx models/t5_data/fsl_gloss_test.csv`: int8 == fp32 == reference
+  on all 236 test glosses (`models/t5_onnx_check.txt`). Same tensor shapes, so the .onnx files
+  have the same byte sizes as before (35,562,155 + 58,546,859) but new contents; t5_vocab.txt
+  unchanged. Size note: earlier "92 MB" was MiB; in decimal MB the app's model files are 95.0 MB
+  (onnx 94.1 MB = the phone's "94 MB"), under 100 MB either way. Golden regenerated (38
+  inputs; the notebook's 5 held-out now all exact). New `T5Test.notebookHeldOutGlossesAreExact`;
+  T5Translator KDoc and the screen's model line say "v2"; android/README updated. All core + app
+  tests green (incl. the test-matrix session's), assembleDebug OK. Not committed / released yet.
+- 2026-11-28 — T5 v2 pushed + released (JP: "Yes, push + release"). Commit `fb57305b` (only the
+  13 T5 files), pushed to `android-app` (GitHub again warned the 55.8 MB decoder is over its
+  50 MB recommendation). Built from a `git archive` export in `D:\College\Thesis\rel_v2`: 36/36
+  tests, and the APK's `assets/*_int8.onnx` sha256 = the v2 files in the repo (APK byte size is
+  the same as 28b because the tensor shapes are the same). Pre-release `app-2026-11-28c`, asset
+  `AISL-A_app_2026-11-28c.apk` (160,276,439 bytes, sha256 def02226…9d187e), also at
+  `D:\College\Thesis\AISL-A_app_2026-11-28c.apk`. Leftover export folders to delete by hand:
+  `D:\College\Thesis\rel_wt`, `rel_c4a`, `rel_v2`.
+- 2026-11-28 — Sign → sentence stand-in (JP: map the trained signs to words "just so we can show
+  our prof that it's able to translate the sign language to readable text"). The 4 sign models
+  (only ones on this PC, from 2026-11-20) all know B, E, F, L, R, U, i-love-you. Mapping chosen
+  so the signs make sentences (`core/.../SignGloss.kt`, `EXAMPLES`): HELLO / HELLO HOW YOU /
+  ME HAPPY / YOU HAPPY / ME GO HOME / ME HAPPY GO HOME → T5 v2 gives "Hello.", "Hello, how are
+  you?", "I am happy.", "You are happy.", "I am going home.", "I am happy and going home."
+  (`T5Test.signGlossExamplesTranslate`). App: `SentenceStrip` + `inf_sentence_strip.xml`,
+  drawn as captions inside the picture area (`stage` FrameLayout, top) — a separate card cost
+  46 dp and broke `fitsANormalPhoneWithoutScrolling` (glove model's picture 233 dp < 250 dp;
+  slack was ~30 dp); as an overlay the picture keeps 279 / 329 dp. Only sure takes (≥ 60 % and
+  enough hand / glove data, the screen's own rule) add a word; Live mode never does. T5 is
+  loaded on the first word (`T5Assets`, shared with `T5Activity`). Hooks in InferenceActivity:
+  field `sentence`, constructor after `switchTestLog`, last line of `showOutcome`,
+  `sentence.close()` after `stopTestLog()` in onDestroy; layout: one `<include>` in `stage`.
+  Coordinated with the "Thesis testing requirements" session (it OK'd the hooks; its
+  logOutcome/timing/stopTestLog hooks untouched). `SentenceStripTest` (all classes map to a T5
+  word; sure take adds, not-sure / low-hand / live don't; ⌫, Clear, legend; screenshot
+  `10_sentence_strip.png`). All 41 core + app tests green (incl. TestLogTest),
+  assembleDebug OK. Not committed, not on a phone.
+- 2026-11-28 — Combined build check (testing-requirements session), after the T5 session added
+  the sentence strip to InferenceActivity.kt / activity_inference.xml. The timing-log hooks are
+  intact (`logOutcome` in the live + take posts, `Outcome.timing`, `stopTestLog()` in onDestroy,
+  switch in the top bar). `--rerun-tasks :core:test :app:testDebugUnitTest :app:assembleDebug`:
+  core 23/23, app 18/18 (TestLogTest, InferenceScreenTest, SentenceStripTest, T5ScreenTest all
+  pass). APK `D:\College\Thesis\AISL-A_app_2026-11-28_combined.apk` (160,290,034 bytes; dex has
+  TestLog + SentenceStrip; assets have the 4 `.aislm` and both `*_int8.onnx`). Still nothing of
+  this session committed; the two shared files hold both sessions' uncommitted edits, so commit
+  them together (JP decides order). Not on a phone.
+- 2026-11-28 — Release `app-2026-11-28d` (JP: "release both"). One commit `4be5d2a1` with both
+  sessions' app changes: sign → sentence captions (SignGloss, SentenceStrip, T5Assets,
+  inf_sentence_strip.xml, SentenceStripTest, T5Test) and the test-matrix session's timing log
+  (TestLog, TestLogTest, GloveBle.nPackets, InferenceActivity / activity_inference.xml hooks).
+  Built from a `git archive` export in `D:\College\Thesis\rel_d`: 41/41 tests (the timing-log
+  session had also verified the combined build). APK 160,294,402 bytes, sha256 2dc3e2ef…70fc7c,
+  also `D:\College\Thesis\AISL-A_app_2026-11-28d.apk`. NOT committed (left for the
+  test-matrix session): `tests/` (incl. a `tools/__pycache__` that should be ignored) and
+  HANDOFF.md. Leftover export folders to delete by hand: `D:\College\Thesis\rel_wt`, `rel_c4a`,
+  `rel_v2`, `rel_d`.
+- 2026-11-28 — (testing-requirements session) Checked the T5 session's commit `4be5d2a1`: this
+  session's 5 app files (GloveBle.kt, InferenceActivity.kt, activity_inference.xml, TestLog.kt,
+  TestLogTest.kt) are in it and match the working tree byte for byte; release `app-2026-11-28d`
+  targets that commit (asset 160,294,402 bytes). Still NOT committed from this session:
+  `tests/` (plan, draft matrix, template, tools — skip `tests/tools/__pycache__/`, the repo has
+  no .gitignore), the firmware `PRINT_TIMING_US` flag in `hand_sign_glove_ble.ino`, and
+  HANDOFF.md (which also holds the hardware sessions' notes). Waiting for JP to say commit/push.
+- 2026-12-01 — Ethics round 3 (URERB 2026-291, review 2026-11-18): removed the certificate of
+  appreciation and negotiated fee from all documents, added a fixed PHP 500 cash token for every
+  participant (kept if they withdraw), budget PHP 3,000-5,000. New files in
+  `Documents/2026-291_Ethics_Resubmission_2_Files/`; details and open issues in §16.
+- 2026-12-01 — New §17: Andrei's five "FE" checkpoints (2026-11-30) copied to
+  `models/checkpoints/fe_2026-11-30/` and read with the new `models/pth_reader_np.py` (102
+  features, 60-step window, scaler, modality-dropout and dual-branch variants, still the same 7
+  static signs). Not exported, not in the app: the feature formulas need the training notebook.
+  Adviser's robustness requirement and the proposed sign pairs / evaluation logged in §17.1 and
+  §17.3 (proposals, waiting for JP). No code changed.
+- 2026-12-01 — FE / modality-dropout models are in the app (§17.5–17.7). Andrei's notebook
+  received: features, scaler, windows and dropout encoding now known (the split is per recording,
+  §17.2's leakage worry withdrawn). New: `models/fe_v4.py`, `make_model_golden_v4.py`,
+  `pth_reader_np.py`, FE family in `export_models.py` (9 `.aislm`), Kotlin `FeatureV4`,
+  `SignDecision`, dual-branch `SignModel`, Inference screen that keeps answering with one sensor,
+  "Block camera/glove" switches, Compare mode. Tests `:core:test` 34/34, `:app:testDebugUnitTest`
+  23/23. APK `D:\College\Thesis\AISL-A_app_2026-12-01.apk`, not yet on a phone, not committed.

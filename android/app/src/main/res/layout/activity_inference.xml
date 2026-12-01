@@ -2,6 +2,7 @@
 <!-- On a tall phone everything fits and the picture area takes the spare room. On a short
      phone the picture area keeps its minimum height and the page scrolls instead. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/infRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -182,18 +183,58 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <androidx.appcompat.widget.SwitchCompat
-        android:id="@+id/switchCamera"
+    <!-- test switches: hide an input from the models (SignDecision) without touching the hardware.
+         Not remembered. The third switch is only shown for the old glove model. -->
+    <LinearLayout
+        android:id="@+id/testRow"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="44dp"
         android:layout_marginTop="2dp"
-        android:minHeight="48dp"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
-        android:text="Also use the camera (how this model was trained)"
-        android:textColor="@color/inf_text2"
-        android:textSize="13sp"
-        android:visibility="gone" />
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchBlockCamera"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:contentDescription="Test: block the camera"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:saveEnabled="false"
+            android:text="Block camera"
+            android:textColor="@color/inf_text2"
+            android:textSize="12sp" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchBlockGlove"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:contentDescription="Test: block the glove"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:saveEnabled="false"
+            android:text="Block glove"
+            android:textColor="@color/inf_text2"
+            android:textSize="12sp" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchCamera"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:contentDescription="Also use the camera (how this model was trained)"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="Also use the camera"
+            android:textColor="@color/inf_text2"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <!-- camera picture / glove panel -->
     <FrameLayout
@@ -272,7 +313,20 @@
         android:paddingEnd="14dp"
         android:paddingBottom="10dp">
 
+        <!-- shown while a "Block camera" / "Block glove" test switch is on -->
+        <TextView
+            android:id="@+id/resultBlock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/inf_bad"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <LinearLayout
+            android:id="@+id/resultHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -298,6 +352,38 @@
                 android:textColor="@color/inf_text"
                 android:textSize="22sp"
                 android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- which inputs the answer rests on (SignDecision.Result.used) -->
+        <TextView
+            android:id="@+id/resultBasis"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:lines="1"
+            android:textColor="@color/inf_text2"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- Compare mode: the same 4 s take answered by three models -->
+        <LinearLayout
+            android:id="@+id/compareBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <include
+                android:id="@+id/cmpVision"
+                layout="@layout/inf_compare_row" />
+
+            <include
+                android:id="@+id/cmpGlove"
+                layout="@layout/inf_compare_row" />
+
+            <include
+                android:id="@+id/cmpFused"
+                layout="@layout/inf_compare_row" />
         </LinearLayout>
 
         <TextView
@@ -348,12 +434,12 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:minWidth="64dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:minWidth="48dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 android:text="Live"
                 android:textColor="@color/inf_text"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -363,12 +449,28 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:minWidth="64dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:minWidth="48dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
                 android:text="4 s take"
                 android:textColor="@color/inf_text"
-                android:textSize="14sp"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <!-- one 4 s take answered by the vision-only, glove-only and fused model; hidden when one is missing -->
+            <TextView
+                android:id="@+id/modeCompare"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="Compare"
+                android:textColor="@color/inf_text"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -376,16 +478,19 @@
             android:id="@+id/btnAction"
             android:layout_width="0dp"
             android:layout_height="52dp"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:background="@drawable/inf_primary"
+            app:autoSizeMaxTextSize="16sp"
+            app:autoSizeMinTextSize="11sp"
+            app:autoSizeTextType="uniform"
             android:clickable="true"
             android:ellipsize="end"
             android:focusable="true"
             android:gravity="center"
             android:maxLines="1"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:textColor="@color/inf_on_accent"
             android:textSize="16sp"
             android:textStyle="bold" />

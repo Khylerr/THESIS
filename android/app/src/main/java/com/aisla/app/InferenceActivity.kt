@@ -22,6 +22,7 @@ import android.widget.RadioButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
@@ -33,6 +34,7 @@ import com.aisla.core.FlexCalibration
 import com.aisla.core.HandPicker
 import com.aisla.core.Normalizer
 import com.aisla.core.Quality
+import com.aisla.core.SignDecision
 import com.aisla.core.SignModel
 import com.aisla.core.SignWindow
 import java.time.LocalDateTime
@@ -50,11 +52,19 @@ import org.json.JSONObject
  * a camera-only model never waits for the glove or its calibration, a glove-only model runs
  * with the camera and MediaPipe switched off.
  *
+ * "Robust" models (SignModel.robust: trained with modality dropout, camera and glove both
+ * optional) want both inputs but need neither: the screen never blocks them as long as ONE of the
+ * two can deliver data (camera running, or glove streaming and calibrated).
+ *
  * Every prediction is made from one 4 s window turned into the 120 x 79 features of a recorded,
- * normalized take (SignWindow = the recorder's own sync + Normalizer code), because that is what
- * the models were trained on. Two ways to choose the window:
+ * normalized take (SignWindow = the recorder's own sync + Normalizer code). SignDecision turns
+ * that matrix into the model's answer (feature engineering, windows, dropping a lost sensor).
+ * Three ways to choose the window:
  *   Live      - the last 4 s, again every 0.3 s.
  *   4 s take  - countdown, then exactly 4 s, like recording a take.
+ *   Compare   - one 4 s take, answered by three models at once (vision only, glove only, fused),
+ *               both inputs wanted but neither required. The "Block camera" / "Block glove" test
+ *               switches hide an input from the models without touching the hardware.
  */
 class InferenceActivity : AppCompatActivity() {
 
@@ -72,6 +82,11 @@ class InferenceActivity : AppCompatActivity() {
         const val HAND_MODE = "assume"        // same as the recorder
         private const val PREFS = "inference"
 
+        // the three models of the Compare mode (ids in shared/models)
+        const val CMP_VISION = "unimodal_vision_fe"
+        const val CMP_GLOVE = "unimodal_glove_fe"
+        const val CMP_FUSED = "multimodal_fe_moddrop"
+
         /**
          * On "CAL" the glove firmware stops streaming while it zeroes itself: 50 samples x 10 ms
          * = about 0.7 s, longer if it also re-initialises the IMU (hand_sign_glove_ble.ino,
@@ -86,7 +101,7 @@ class InferenceActivity : AppCompatActivity() {
             !connected || lastSampleAgeSec == null || lastSampleAgeSec > CAL_STALL_SEC
     }
 
-    private enum class Mode { LIVE, TAKE }
+    private enum class Mode { LIVE, TAKE, COMPARE }
     private enum class Btn { NONE, ALLOW_CAMERA, ALLOW_BLUETOOTH, CALIBRATE, CANCEL_CAL, WAIT, START_TAKE, CANCEL_TAKE, PAUSE, RESUME }
 
     private class TakeState(val tRec0: Double, var submitted: Boolean = false)
@@ -98,14 +113,38 @@ class InferenceActivity : AppCompatActivity() {
         val camRunning: Boolean, val handVisible: Boolean, val fps: Double,
         val gloveLive: Boolean, val gloveHz: Double, val calValid: Boolean,
         val blocking: String?, val blockButton: Btn,
+        val permissive: Boolean,   // robust model or Compare mode: one working input is enough
+        val camError: String,
     )
 
-    /** One window's features and what the model said about it (pred = null: nothing usable in the window). */
-    internal class Outcome(
-        val window: SignWindow.Window, val pred: SignModel.Prediction?, val ms: Double,
-        val model: SignModel, val usedCam: Boolean, val usedGlove: Boolean, val fromTake: Boolean,
-        val timing: TestLog.InferTiming? = null,   // timing points for the test log (PT-06)
+    /** Tests only: what the camera and the glove are "doing", instead of the real hardware. */
+    internal class TestSensors(val camRunning: Boolean, val handVisible: Boolean, val gloveLive: Boolean, val calValid: Boolean)
+
+    /** One line of the Compare mode: what one model said about the shared 4 s take. */
+    internal class CompareRow(val name: String, val model: SignModel, val res: SignDecision.Result)
+
+    private class CompareSet(val vision: SignModel, val glove: SignModel, val fused: SignModel)
+
+    /** A 4 s window as the models get it + the newest inputs in it (for the timing log). */
+    private class Built(
+        val win: SignWindow.Window, val newestFrame: TestLog.FrameTiming?,
+        val gloveT: Double?, val gloveArrive: Double?,
     )
+
+    /**
+     * What a model said about one window (res.pred = null: no answer). usedCam / usedGlove = the
+     * inputs the screen fed, blockCam / blockGlove = the test switches at that moment.
+     * compare != null: a Compare take; res / model are then the fused model's.
+     */
+    internal class Outcome(
+        val res: SignDecision.Result, val ms: Double,
+        val model: SignModel, val usedCam: Boolean, val usedGlove: Boolean, val fromTake: Boolean,
+        val blockCam: Boolean = false, val blockGlove: Boolean = false,
+        val compare: List<CompareRow>? = null,
+        val timing: TestLog.InferTiming? = null,   // timing points for the test log (PT-06)
+    ) {
+        val pred: SignModel.Prediction? get() = res.pred
+    }
 
     /** A result already on screen whose first draw the timing log is waiting for (main thread). */
     private class PendingDraw(val log: TestLog, val n: Int, val out: Outcome, val shown: Boolean, val tUi: Double)
@@ -127,9 +166,17 @@ class InferenceActivity : AppCompatActivity() {
     private lateinit var resultConf: TextView
     private lateinit var resultHint: TextView
     private lateinit var resultDetail: TextView
+    private lateinit var resultHeader: View
+    private lateinit var resultBasis: TextView
+    private lateinit var resultBlock: TextView
+    private lateinit var compareBox: View
+    private lateinit var cmpRows: List<View>          // vision, glove, fused
     private lateinit var bars: ProbBarsView
     private lateinit var modeLive: TextView
     private lateinit var modeTake: TextView
+    private lateinit var modeCompare: TextView
+    private lateinit var switchBlockCamera: SwitchCompat
+    private lateinit var switchBlockGlove: SwitchCompat
     private lateinit var btnAction: TextView
     internal lateinit var sentence: SentenceStrip     // signs -> gloss -> T5 sentence
     private lateinit var switchTestLog: SwitchCompat
@@ -164,7 +211,14 @@ class InferenceActivity : AppCompatActivity() {
     internal var models: List<SignModel> = emptyList()
         private set
     private var loadErrors = ""
+    private var compareSet: CompareSet? = null    // null: a Compare model is missing, the mode is hidden
     private var model: SignModel? = null
+    @Volatile private var blockCam = false        // test switches: hide an input from the models
+    @Volatile private var blockGlove = false
+
+    @VisibleForTesting internal var testSensors: TestSensors? = null
+    internal val blockCameraOn: Boolean get() = blockCam
+    internal val blockGloveOn: Boolean get() = blockGlove
     private var optCamera = false                 // glove model: also feed the camera (as trained)
     private var mode = Mode.LIVE
     private var paused = false
@@ -217,9 +271,17 @@ class InferenceActivity : AppCompatActivity() {
         resultConf = findViewById(R.id.resultConf)
         resultHint = findViewById(R.id.resultHint)
         resultDetail = findViewById(R.id.resultDetail)
+        resultHeader = findViewById(R.id.resultHeader)
+        resultBasis = findViewById(R.id.resultBasis)
+        resultBlock = findViewById(R.id.resultBlock)
+        compareBox = findViewById(R.id.compareBox)
+        cmpRows = listOf(findViewById(R.id.cmpVision), findViewById(R.id.cmpGlove), findViewById(R.id.cmpFused))
         bars = findViewById(R.id.bars)
         modeLive = findViewById(R.id.modeLive)
         modeTake = findViewById(R.id.modeTake)
+        modeCompare = findViewById(R.id.modeCompare)
+        switchBlockCamera = findViewById(R.id.switchBlockCamera)
+        switchBlockGlove = findViewById(R.id.switchBlockGlove)
         btnAction = findViewById(R.id.btnAction)
         switchTestLog = findViewById(R.id.switchTestLog)
         sentence = SentenceStrip(this, findViewById(R.id.sentenceCard))
@@ -238,6 +300,27 @@ class InferenceActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         modelCard.setOnClickListener { pickModel() }
         chipCal.setOnClickListener { if (model?.let { usesGlove(it) } == true) startCalibration() }
+        // a robust model runs without a denied permission, so the main button never asks again: the chips do
+        chipCamera.setOnClickListener {
+            if (model?.let { usesCamera(it) } == true && !hasCameraPermission()) {
+                permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+            }
+        }
+        chipGlove.setOnClickListener {
+            if (model?.let { usesGlove(it) } == true && !hasBluetoothPermission()) {
+                permissionLauncher.launch(bluetoothPermissions().toTypedArray())
+            }
+        }
+        switchBlockCamera.setOnCheckedChangeListener { _, on ->
+            blockCam = on
+            testLog?.event("block_camera", if (on) "on" else "off")
+            showBlockNote()
+        }
+        switchBlockGlove.setOnCheckedChangeListener { _, on ->
+            blockGlove = on
+            testLog?.event("block_glove", if (on) "on" else "off")
+            showBlockNote()
+        }
         switchCamera.setOnCheckedChangeListener { _, on ->
             if (on != optCamera) {
                 optCamera = on
@@ -258,16 +341,23 @@ class InferenceActivity : AppCompatActivity() {
         }
         modeLive.setOnClickListener { setMode(Mode.LIVE) }
         modeTake.setOnClickListener { setMode(Mode.TAKE) }
+        modeCompare.setOnClickListener { setMode(Mode.COMPARE) }
         btnAction.setOnClickListener { onAction() }
         switchTestLog.setOnCheckedChangeListener { _, on -> if (on) startTestLog() else stopTestLog() }
 
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        mode = if (prefs.getString("mode", "") == Mode.TAKE.name) Mode.TAKE else Mode.LIVE
-        showMode()
+        modeCompare.visibility = if (compareSet != null) View.VISIBLE else View.GONE
+        mode = when (prefs.getString("mode", "")) {
+            Mode.TAKE.name -> Mode.TAKE
+            Mode.COMPARE.name -> if (compareSet != null) Mode.COMPARE else Mode.LIVE
+            else -> Mode.LIVE
+        }
+        showBlockNote()
         val first = models.firstOrNull { it.id == prefs.getString("model", "") } ?: models.firstOrNull()
         if (first != null) {
-            selectModel(first)
+            selectModel(first, keepMode = true)
         } else {
+            showMode()
             modelTitle.text = "No model found"
             modelSubtitle.text = "Run models/export_models.py and rebuild"
             banner.text = "No usable model in this build.\n$loadErrors"
@@ -275,7 +365,10 @@ class InferenceActivity : AppCompatActivity() {
         }
     }
 
-    /** Every assets/<id>.aislm whose input layout is the one this app's Normalizer produces. */
+    /**
+     * Every assets/<id>.aislm this app can feed: old "v3" models take the Normalizer's 120 x 79
+     * matrix as it is, "v4_fe" models take the 102 engineered features SignDecision makes from it.
+     */
     private fun loadModels() {
         val errors = StringBuilder()
         val found = ArrayList<SignModel>()
@@ -283,12 +376,19 @@ class InferenceActivity : AppCompatActivity() {
             try {
                 val m = assets.open(name).use { SignModel.parse(it.readBytes()) }
                 val steps = Math.rint(Normalizer.RESAMPLE_SEC * Normalizer.RESAMPLE_HZ).toInt()
-                check(m.featureSpecVersion == Normalizer.SPEC_VERSION) {
-                    "made for feature spec v${m.featureSpecVersion}, this app writes v${Normalizer.SPEC_VERSION}"
-                }
-                check(m.inFeatures == Normalizer.FEATURE_COLUMNS.size && m.seqLen == steps && m.hz == Normalizer.RESAMPLE_HZ) {
-                    "expects ${m.seqLen} x ${m.inFeatures} at ${m.hz} Hz, this app produces " +
-                        "$steps x ${Normalizer.FEATURE_COLUMNS.size} at ${Normalizer.RESAMPLE_HZ} Hz"
+                if (m.pipeline == "v4_fe") {
+                    check(m.featureSpecVersion == 4 && m.inFeatures == 102 && m.takeLen == steps && m.hz == Normalizer.RESAMPLE_HZ) {
+                        "v4_fe model with spec v${m.featureSpecVersion}, ${m.inFeatures} features, a ${m.takeLen} step take " +
+                            "at ${m.hz} Hz; this app feeds spec v4, 102 features, $steps steps at ${Normalizer.RESAMPLE_HZ} Hz"
+                    }
+                } else {
+                    check(m.featureSpecVersion == Normalizer.SPEC_VERSION) {
+                        "made for feature spec v${m.featureSpecVersion}, this app writes v${Normalizer.SPEC_VERSION}"
+                    }
+                    check(m.inFeatures == Normalizer.FEATURE_COLUMNS.size && m.seqLen == steps && m.hz == Normalizer.RESAMPLE_HZ) {
+                        "expects ${m.seqLen} x ${m.inFeatures} at ${m.hz} Hz, this app produces " +
+                            "$steps x ${Normalizer.FEATURE_COLUMNS.size} at ${Normalizer.RESAMPLE_HZ} Hz"
+                    }
                 }
                 found += m
             } catch (e: Throwable) {
@@ -297,25 +397,38 @@ class InferenceActivity : AppCompatActivity() {
         }
         models = found.sortedWith(compareBy({ it.order }, { it.id }))
         loadErrors = errors.toString().trim()
+        val v = models.firstOrNull { it.id == CMP_VISION }
+        val g = models.firstOrNull { it.id == CMP_GLOVE }
+        val f = models.firstOrNull { it.id == CMP_FUSED }
+        compareSet = if (v != null && g != null && f != null) CompareSet(v, g, f) else null
     }
 
     internal val cameraRunning: Boolean get() = camera.running
 
+    /** Both inputs are wanted, neither is required: a robust model, or the Compare mode. */
+    private fun permissive(m: SignModel) = mode == Mode.COMPARE || m.robust
+
+    /** The "Also use the camera" switch is only for the old glove model (camera optional, not robust). */
     private fun usesCamera(m: SignModel) =
-        m.camera == SignModel.Need.REQUIRED || (m.camera == SignModel.Need.OPTIONAL && optCamera)
+        mode == Mode.COMPARE || m.camera == SignModel.Need.REQUIRED ||
+            (m.camera == SignModel.Need.OPTIONAL && (m.robust || optCamera))
 
-    private fun usesGlove(m: SignModel) = m.glove != SignModel.Need.OFF
+    private fun usesGlove(m: SignModel) = mode == Mode.COMPARE || m.glove != SignModel.Need.OFF
 
-    internal fun selectModel(m: SignModel) {
+    /** keepMode = false (the user picked a model): Compare always runs its own three models, so leave it. */
+    internal fun selectModel(m: SignModel, keepMode: Boolean = false) {
         model = m
-        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("model", m.id).apply()
+        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putString("model", m.id).apply()
+        if (mode == Mode.COMPARE && !keepMode) {
+            mode = Mode.TAKE
+            prefs.edit().putString("mode", mode.name).apply()
+            testLog?.event("mode", mode.name.lowercase())
+        }
         optCamera = false
         switchCamera.isChecked = false
         paused = false
-        modelTitle.text = m.title
-        modelSubtitle.text = "${m.subtitle} · ${m.classes.size} signs"
-        modelCard.contentDescription = "Model: ${m.title}, ${m.subtitle}. Tap to change."
-        bars.setClasses(m.classes)
+        showMode()
         testLog?.event("model", m.id)
         applyInputs()
         restartWindow()
@@ -344,21 +457,43 @@ class InferenceActivity : AppCompatActivity() {
 
     private fun setMode(m: Mode) {
         if (m == mode || cal != null) return
+        if (m == Mode.COMPARE && compareSet == null) return
         mode = m
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("mode", m.name).apply()
         testLog?.event("mode", m.name.lowercase())
         paused = false
         showMode()
+        applyInputs()      // Compare wants both inputs whatever the chosen model uses
         restartWindow()
         clearResult()
     }
 
+    /** The mode buttons, the model card and which result views the mode uses. */
     private fun showMode() {
-        for ((v, on) in listOf(modeLive to (mode == Mode.LIVE), modeTake to (mode == Mode.TAKE))) {
+        val modes = listOf(modeLive to (mode == Mode.LIVE), modeTake to (mode == Mode.TAKE), modeCompare to (mode == Mode.COMPARE))
+        for ((v, on) in modes) {
             if (on) v.setBackgroundResource(R.drawable.inf_segment_on) else v.background = null
             v.setTextColor(ContextCompat.getColor(this, if (on) R.color.inf_text else R.color.inf_text2))
             v.isSelected = on
         }
+        val cmp = mode == Mode.COMPARE
+        val single = if (cmp) View.GONE else View.VISIBLE
+        resultHeader.visibility = single
+        resultBasis.visibility = single
+        bars.visibility = single
+        compareBox.visibility = if (cmp) View.VISIBLE else View.GONE
+        val m = model ?: return
+        val c = compareSet
+        if (cmp && c != null) {
+            modelTitle.text = "Compare: vision · glove · fused"
+            modelSubtitle.text = "One 4 s take, three models · ${c.fused.classes.size} signs"
+            modelCard.contentDescription = "Compare mode: vision only, glove only and fused model on the same take. Tap to test one model."
+        } else {
+            modelTitle.text = m.title
+            modelSubtitle.text = "${m.subtitle} · ${m.classes.size} signs"
+            modelCard.contentDescription = "Model: ${m.title}, ${m.subtitle}. Tap to change."
+        }
+        bars.setClasses(m.classes)
     }
 
     // ------------------------------------------------------------------ permissions + inputs on/off
@@ -398,10 +533,14 @@ class InferenceActivity : AppCompatActivity() {
         }
         if (useGlove && hasBluetoothPermission()) glove.start()   // shared with the recorder; no-op if running
 
-        overlay.visibility = if (useCam) View.VISIBLE else View.GONE
-        btnFlip.visibility = if (useCam) View.VISIBLE else View.GONE
-        gloveView.visibility = if (useCam) View.GONE else View.VISIBLE
-        switchCamera.visibility = if (m.camera == SignModel.Need.OPTIONAL) View.VISIBLE else View.GONE
+        // a robust model without the camera permission shows the glove panel instead of an empty picture
+        val showCam = useCam && (hasCameraPermission() || !permissive(m))
+        overlay.visibility = if (showCam) View.VISIBLE else View.GONE
+        btnFlip.visibility = if (showCam) View.VISIBLE else View.GONE
+        gloveView.visibility = if (showCam) View.GONE else View.VISIBLE
+        gloveView.caption = if (useCam) "Camera not available · glove only" else "Camera is off for this model"
+        switchCamera.visibility =
+            if (mode != Mode.COMPARE && m.camera == SignModel.Need.OPTIONAL && !m.robust) View.VISIBLE else View.GONE
     }
 
     private fun startCamera() {
@@ -516,8 +655,10 @@ class InferenceActivity : AppCompatActivity() {
     private fun readInputs(m: SignModel, now: Double): Inputs {
         val useCam = usesCamera(m)
         val useGlove = usesGlove(m)
-        val camPerm = hasCameraPermission()
-        val btPerm = hasBluetoothPermission()
+        val perm = permissive(m)
+        val fake = testSensors
+        val camPerm = hasCameraPermission() || fake?.camRunning == true
+        val btPerm = hasBluetoothPermission() || fake?.gloveLive == true
         var newest = -1e9
         var hand = -1e9
         var n1s = 0
@@ -526,14 +667,47 @@ class InferenceActivity : AppCompatActivity() {
             hand = lastHandT
             for (f in frames) if (f.t >= now - 1.0) n1s++
         }
-        val camRunning = useCam && now - newest <= CAMERA_FRESH_SEC
-        val handVisible = camRunning && now - hand <= HAND_FRESH_SEC
+        val camRunning = useCam && (fake?.camRunning ?: (now - newest <= CAMERA_FRESH_SEC))
+        val handVisible = camRunning && (fake?.handVisible ?: (now - hand <= HAND_FRESH_SEC))
         val last = glove.latest()
-        val gloveLive = glove.connected && last != null && now - last.t <= GLOVE_FRESH_SEC
-        val calValid = AppSession.flexCalValid(glove)
+        val gloveLive = fake?.gloveLive ?: (glove.connected && last != null && now - last.t <= GLOVE_FRESH_SEC)
+        val calValid = fake?.calValid ?: AppSession.flexCalValid(glove)
+        val camError = when {
+            !useCam || fake != null -> ""
+            cameraError.isNotEmpty() -> cameraError
+            camera.lastError.isNotEmpty() && !camRunning -> camera.lastError
+            else -> ""
+        }
 
         // the first thing that stops this model from running, and the button that fixes it
-        val block: Pair<String, Btn>? = when {
+        val block: Pair<String, Btn>? = if (perm) {
+            // one input that can deliver data is enough; a missing one is only shown in the chips
+            val camOk = useCam && camPerm && camRunning
+            val gloveOk = useGlove && btPerm && gloveLive && calValid
+            if (camOk || gloveOk) {
+                null
+            } else {
+                val camWhy = when {
+                    !camPerm -> "no permission"
+                    camError.isNotEmpty() -> camError
+                    else -> "starting…"
+                }
+                val gloveWhy = when {
+                    !btPerm -> "no permission"
+                    gloveLive -> "not calibrated"
+                    glove.connected -> "connected, no data yet"
+                    glove.lastError.isNotEmpty() -> glove.lastError
+                    else -> glove.state
+                }
+                val btn = when {
+                    btPerm && gloveLive -> Btn.CALIBRATE      // the quickest way to a working input
+                    !camPerm -> Btn.ALLOW_CAMERA
+                    !btPerm -> Btn.ALLOW_BLUETOOTH
+                    else -> Btn.WAIT
+                }
+                Pair("No camera and no glove data yet\ncamera: $camWhy\nglove: $gloveWhy", btn)
+            }
+        } else when {
             useCam && !camPerm -> Pair("The camera permission is needed", Btn.ALLOW_CAMERA)
             useGlove && !btPerm -> Pair("The Bluetooth permission is needed\nfor the glove", Btn.ALLOW_BLUETOOTH)
             useCam && cameraError.isNotEmpty() -> Pair(cameraError, Btn.WAIT)
@@ -549,7 +723,7 @@ class InferenceActivity : AppCompatActivity() {
             else -> null
         }
         return Inputs(useCam, useGlove, camPerm, btPerm, camRunning, handVisible, n1s.toDouble(),
-            gloveLive, glove.rateHz(), calValid, block?.first, block?.second ?: Btn.NONE)
+            gloveLive, glove.rateHz(), calValid, block?.first, block?.second ?: Btn.NONE, perm, camError)
     }
 
     private fun tick() {
@@ -557,7 +731,7 @@ class InferenceActivity : AppCompatActivity() {
         val now = GloveBle.nowSec()
         val inp = readInputs(m, now)
         showChips(inp)
-        if (!inp.useCam) showGlovePanel(inp)
+        if (gloveView.visibility == View.VISIBLE) showGlovePanel(inp)
         logStatus(m, now, inp)
 
         val ready = inp.blocking == null && cal == null
@@ -577,8 +751,8 @@ class InferenceActivity : AppCompatActivity() {
                 progress.visibility = View.INVISIBLE
                 setButton(inp.blockButton)
             }
-            mode == Mode.TAKE -> stepTake(m, now, inp)
-            else -> stepLive(m, inp)
+            mode == Mode.LIVE -> stepLive(m, inp)
+            else -> stepTake(m, now, inp)      // a 4 s take, or the Compare take
         }
     }
 
@@ -599,8 +773,11 @@ class InferenceActivity : AppCompatActivity() {
             return
         }
         setButton(Btn.PAUSE)
-        if (inp.useCam && m.camera == SignModel.Need.REQUIRED && !inp.handVisible) setBanner("Show your signing hand\nto the camera")
-        else setBanner("")
+        if (!inp.permissive && inp.useCam && m.camera == SignModel.Need.REQUIRED && !inp.handVisible) {
+            setBanner("Show your signing hand\nto the camera")
+        } else {
+            setBanner("")
+        }
         val nowMs = SystemClock.uptimeMillis()
         if (nowMs - lastLiveMs < LIVE_PERIOD_MS || !inferBusy.compareAndSet(false, true)) return
         lastLiveMs = nowMs
@@ -608,15 +785,19 @@ class InferenceActivity : AppCompatActivity() {
         val validFrom = tValidFrom
         val useCam = inp.useCam
         val useGlove = inp.useGlove
-        val flexCal = if (useGlove) AppSession.flexCal?.cal else null
+        val perm = inp.permissive
+        // an uncalibrated glove (possible with a robust model) is fed as "no glove"
+        val flexCal = if (useGlove && inp.calValid) AppSession.flexCal?.cal else null
+        val bc = blockCam
+        val bg = blockGlove
         submit {
-            val tNewest = if (useCam) synchronized(lock) { frames.lastOrNull()?.t } else glove.latest()?.t
+            val tNewest = newestInputT(useCam, useGlove, perm)
             val tRec0 = tNewest?.let { SignWindow.liveStart(it) }
             if (tRec0 == null || tRec0 < validFrom) {
                 val frac = if (tNewest == null) 0.0 else (tNewest - validFrom) / (SignWindow.DURATION_SEC - SignWindow.STEP_SEC)
                 ui.post { if (ep == epoch && started) showCollecting(frac) }
             } else {
-                val out = infer(m, tRec0, useCam, useGlove, flexCal, fromTake = false)
+                val out = infer(m, tRec0, useCam, useGlove, flexCal, fromTake = false, blockCam = bc, blockGlove = bg)
                 ui.post {
                     val shown = ep == epoch && started && !paused
                     if (shown) showOutcome(out)
@@ -626,14 +807,37 @@ class InferenceActivity : AppCompatActivity() {
         }
     }
 
-    // ------------------------------------------------------------------ 4 s take mode
+    /** Time of the newest input. Robust / Compare: whichever of the two inputs is newer. */
+    private fun newestInputT(useCam: Boolean, useGlove: Boolean, perm: Boolean): Double? {
+        val tCam = if (useCam) synchronized(lock) { frames.lastOrNull()?.t } else null
+        if (!perm) return if (useCam) tCam else glove.latest()?.t
+        val tGlove = if (useGlove) glove.latest()?.t else null
+        return if (tCam != null && tGlove != null) maxOf(tCam, tGlove) else tCam ?: tGlove
+    }
+
+    /** Have the last frames / glove samples of a take ending at tEnd arrived? */
+    private fun takeComplete(inp: Inputs, tEnd: Double): Boolean {
+        val tCam = if (inp.useCam) synchronized(lock) { frames.lastOrNull()?.t } else null
+        val tGlove = glove.latest()?.t
+        if (!inp.permissive) {
+            val newest = if (inp.useCam) tCam else tGlove
+            return newest != null && newest >= tEnd
+        }
+        // only the inputs that are delivering right now are waited for
+        val camDone = !inp.camRunning || (tCam != null && tCam >= tEnd)
+        val gloveDone = !(inp.useGlove && inp.gloveLive) || (tGlove != null && tGlove >= tEnd)
+        return camDone && gloveDone
+    }
+
+    // ------------------------------------------------------------------ 4 s take mode (also the Compare take)
     private fun stepTake(m: SignModel, now: Double, inp: Inputs) {
         val tk = take
         if (tk == null) {
             setButton(Btn.START_TAKE)
             progress.visibility = View.INVISIBLE
             setBanner(when {
-                m.camera == SignModel.Need.REQUIRED && !inp.handVisible -> "Show your signing hand\nto the camera"
+                !inp.permissive && m.camera == SignModel.Need.REQUIRED && !inp.handVisible -> "Show your signing hand\nto the camera"
+                !showingResult && mode == Mode.COMPARE -> "Press Start take, then sign once\nfor all three models"
                 !showingResult -> "Press Start take,\nthen sign after the countdown"
                 else -> ""
             })
@@ -656,18 +860,24 @@ class InferenceActivity : AppCompatActivity() {
                 progress.progress = 1000
                 if (tk.submitted) return
                 // wait until the last frames / glove samples of the window have arrived
-                val newest = if (inp.useCam) synchronized(lock) { frames.lastOrNull()?.t } else glove.latest()?.t
-                val complete = newest != null && newest >= tk.tRec0 + SignWindow.DURATION_SEC
+                val complete = takeComplete(inp, tk.tRec0 + SignWindow.DURATION_SEC)
                 if (!complete && tRec < SignWindow.DURATION_SEC + TAKE_WAIT_SEC) return
                 if (!inferBusy.compareAndSet(false, true)) return
                 tk.submitted = true
                 val ep = epoch
                 val useCam = inp.useCam
                 val useGlove = inp.useGlove
-                val flexCal = if (useGlove) AppSession.flexCal?.cal else null
+                val flexCal = if (useGlove && inp.calValid) AppSession.flexCal?.cal else null
                 val tRec0 = tk.tRec0
+                val cmp = if (mode == Mode.COMPARE) compareSet else null
+                val bc = blockCam
+                val bg = blockGlove
                 submit {
-                    val out = infer(m, tRec0, useCam, useGlove, flexCal, fromTake = true)
+                    val out = if (cmp != null) {
+                        inferCompare(cmp, tRec0, flexCal, bc, bg)
+                    } else {
+                        infer(m, tRec0, useCam, useGlove, flexCal, fromTake = true, blockCam = bc, blockGlove = bg)
+                    }
                     ui.post {
                         val shown = ep == epoch && started
                         if (shown) {
@@ -704,12 +914,18 @@ class InferenceActivity : AppCompatActivity() {
         }
     }
 
-    /** One window [tRec0, tRec0 + 4 s) -> features -> model. Inputs the model does not use are left out. */
-    private fun infer(
-        m: SignModel, tRec0: Double, useCam: Boolean, useGlove: Boolean, flexCal: FlexCalibration?, fromTake: Boolean,
-    ): Outcome {
-        val t0 = SystemClock.elapsedRealtimeNanos()
-        val fr: List<SignWindow.Frame>
+    /**
+     * The window [tRec0, tRec0 + 4 s) as the 120 x 79 matrix. Inputs that are not used are left out.
+     *
+     * rescueGlove (v4 models that use the glove): the recorder's sync hangs every glove sample on
+     * a camera frame, so a stalled or missing camera would blank the glove too. When that happened
+     * (no frame in the window, or glove data on less than half of the steps) the glove columns are
+     * taken from a second window built on the plain 30 Hz grid instead.
+     */
+    private fun buildWindow(
+        tRec0: Double, useCam: Boolean, useGlove: Boolean, flexCal: FlexCalibration?, rescueGlove: Boolean,
+    ): Built {
+        var fr: List<SignWindow.Frame> = emptyList()
         var w = 1
         var h = 1
         var newestFrame: TestLog.FrameTiming? = null
@@ -721,22 +937,59 @@ class InferenceActivity : AppCompatActivity() {
                 val tLast = fr.lastOrNull()?.t
                 if (tLast != null) newestFrame = timings.lastOrNull { it.t == tLast }
             }
-        } else {
-            fr = SignWindow.gridFrames(tRec0)
         }
         val gl = if (useGlove) glove.window(tRec0 - 0.1, tRec0 + SignWindow.DURATION_SEC + 0.1) else emptyList()
         val newestGlove = gl.maxByOrNull { it.t }
-        val win = SignWindow.build(fr, gl, tRec0, w.toDouble(), h.toDouble(), flexCal)
-        val noHand = m.camera == SignModel.Need.REQUIRED && win.handValidFrac == 0.0
-        val noGlove = m.glove == SignModel.Need.REQUIRED && win.gloveValidFrac == 0.0
-        val tModel0 = SystemClock.elapsedRealtimeNanos()
-        val pred = if (noHand || noGlove) null else m.predict(win.x)
-        val t1 = SystemClock.elapsedRealtimeNanos()
-        val ms = (t1 - t0) / 1e6
-        val timing = TestLog.InferTiming(t0 / 1e9, tModel0 / 1e9, t1 / 1e9, newestFrame,
-            newestGlove?.t, newestGlove?.tArrival)
-        return Outcome(win, pred, ms, m, useCam, useGlove, fromTake, timing)
+        val inWindow = fr.count { it.t - tRec0 >= 0 && it.t - tRec0 < SignWindow.DURATION_SEC }
+        val win = when {
+            // no camera (or not one frame of it): one hand-less step per grid point, as for a glove-only model
+            !useCam || (rescueGlove && inWindow == 0) ->
+                SignWindow.build(SignWindow.gridFrames(tRec0), gl, tRec0, w.toDouble(), h.toDouble(), flexCal)
+            else -> {
+                val frameWin = SignWindow.build(fr, gl, tRec0, w.toDouble(), h.toDouble(), flexCal)
+                if (rescueGlove && flexCal != null && gl.isNotEmpty() && frameWin.gloveValidFrac < SignDecision.MIN_PRESENT_FRAC) {
+                    val gridWin = SignWindow.build(SignWindow.gridFrames(tRec0), gl, tRec0, w.toDouble(), h.toDouble(), flexCal)
+                    SignWindow.withGridGlove(frameWin, gridWin)
+                } else {
+                    frameWin
+                }
+            }
+        }
+        return Built(win, newestFrame, newestGlove?.t, newestGlove?.tArrival)
     }
+
+    /** One window [tRec0, tRec0 + 4 s) -> features -> the model's answer (SignDecision). */
+    private fun infer(
+        m: SignModel, tRec0: Double, useCam: Boolean, useGlove: Boolean, flexCal: FlexCalibration?, fromTake: Boolean,
+        blockCam: Boolean, blockGlove: Boolean,
+    ): Outcome {
+        val t0 = SystemClock.elapsedRealtimeNanos()
+        val b = buildWindow(tRec0, useCam, useGlove, flexCal, rescueGlove = m.pipeline == "v4_fe" && useGlove)
+        val tModel0 = SystemClock.elapsedRealtimeNanos()
+        val res = decide(m, b.win.x, live = !fromTake, blockCam = blockCam, blockGlove = blockGlove)
+        val t1 = SystemClock.elapsedRealtimeNanos()
+        val timing = TestLog.InferTiming(t0 / 1e9, tModel0 / 1e9, t1 / 1e9, b.newestFrame, b.gloveT, b.gloveArrive)
+        return Outcome(res, (t1 - t0) / 1e6, m, useCam, useGlove, fromTake, blockCam, blockGlove, null, timing)
+    }
+
+    /** The Compare take: one window with both inputs, answered by the three models. */
+    private fun inferCompare(c: CompareSet, tRec0: Double, flexCal: FlexCalibration?, blockCam: Boolean, blockGlove: Boolean): Outcome {
+        val t0 = SystemClock.elapsedRealtimeNanos()
+        val b = buildWindow(tRec0, useCam = true, useGlove = true, flexCal = flexCal, rescueGlove = true)
+        val tModel0 = SystemClock.elapsedRealtimeNanos()
+        val rows = listOf("Vision only" to c.vision, "Glove only" to c.glove, "Fused" to c.fused).map { (name, m) ->
+            CompareRow(name, m, decide(m, b.win.x, live = false, blockCam = blockCam, blockGlove = blockGlove))
+        }
+        val t1 = SystemClock.elapsedRealtimeNanos()
+        val timing = TestLog.InferTiming(t0 / 1e9, tModel0 / 1e9, t1 / 1e9, b.newestFrame, b.gloveT, b.gloveArrive)
+        return Outcome(rows.last().res, (t1 - t0) / 1e6, c.fused, true, true, true, blockCam, blockGlove, rows, timing)
+    }
+
+    /** The only place a model is run: SignDecision with the two test switches. */
+    internal fun decide(
+        m: SignModel, x: Array<DoubleArray>, live: Boolean,
+        blockCam: Boolean = this.blockCam, blockGlove: Boolean = this.blockGlove,
+    ): SignDecision.Result = SignDecision.decide(m, x, live, blockCamera = blockCam, blockGlove = blockGlove)
 
     // ------------------------------------------------------------------ timing log (tests PT-06 / PT-07)
     private fun startTestLog() {
@@ -833,9 +1086,10 @@ class InferenceActivity : AppCompatActivity() {
         val ti = o.timing ?: return
         val pred = o.pred
         p.log.prediction(
-            p.n, if (o.fromTake) "take" else "live", o.model.id, o.usedCam, o.usedGlove, p.shown,
+            p.n, if (o.compare != null) "compare" else if (o.fromTake) "take" else "live",
+            o.model.id, o.usedCam, o.usedGlove, p.shown,
             pred?.let { o.model.classes[it.top] } ?: "", pred?.let { it.probs[it.top] },
-            o.window.handValidFrac, o.window.gloveValidFrac, ti, p.tUi, tDrawn,
+            o.res.handValidFrac, o.res.gloveValidFrac, ti, p.tUi, tDrawn,
         )
     }
 
@@ -982,7 +1236,22 @@ class InferenceActivity : AppCompatActivity() {
         resultConf.text = ""
         resultHint.text = ""
         resultDetail.text = ""
+        resultBasis.text = ""
         bars.setProbs(null)
+        val names = listOf("Vision only", "Glove only", "Fused")
+        for ((i, row) in cmpRows.withIndex()) setCompareRow(row, names[i], "–", "", 0.0, R.color.inf_text2, "")
+    }
+
+    /** The result card says so whenever a test switch hides an input from the models. */
+    private fun showBlockNote() {
+        val text = when {
+            blockCam && blockGlove -> "Test switches on: camera and glove blocked"
+            blockCam -> "Test switch on: camera blocked"
+            blockGlove -> "Test switch on: glove blocked"
+            else -> ""
+        }
+        resultBlock.text = text
+        resultBlock.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun showCollecting(frac: Double) {
@@ -1001,23 +1270,58 @@ class InferenceActivity : AppCompatActivity() {
 
     private fun pct(v: Double) = "${Math.round(v * 100)}%"
 
+    /** "4 s" for a take, the model's own window for a live answer (2 s for the v4 models). */
+    private fun spanText(m: SignModel, fromTake: Boolean): String =
+        String.format(Locale.US, "%.0f s", (if (fromTake) m.takeLen else m.seqLen) / m.hz)
+
+    /** Which inputs an answer rests on; usedCam / usedGlove = what the screen fed the model. */
+    private fun basisText(used: SignDecision.Used, usedCam: Boolean, usedGlove: Boolean): String = when (used) {
+        SignDecision.Used.BOTH -> "Based on: camera + glove"
+        SignDecision.Used.CAMERA -> if (usedGlove) "Glove lost · answered from the camera" else "Based on: camera"
+        SignDecision.Used.GLOVE -> if (usedCam) "Camera lost · answered from the glove" else "Based on: glove"
+        SignDecision.Used.NONE -> "No answer"
+    }
+
+    private fun sensorLost(used: SignDecision.Used, usedCam: Boolean, usedGlove: Boolean): Boolean =
+        (used == SignDecision.Used.CAMERA && usedGlove) || (used == SignDecision.Used.GLOVE && usedCam)
+
+    /** Why a model gave no answer. */
+    private fun noAnswerText(m: SignModel, r: SignDecision.Result, blockCam: Boolean, blockGlove: Boolean, span: String): String = when {
+        blockCam && m.camera == SignModel.Need.REQUIRED -> "Block camera is on and this model needs the camera."
+        blockGlove && m.glove == SignModel.Need.REQUIRED -> "Block glove is on and this model needs the glove."
+        m.camera == SignModel.Need.REQUIRED && r.handValidFrac == 0.0 ->
+            "No hand was tracked in these $span. Keep the signing hand inside the picture."
+        m.glove == SignModel.Need.REQUIRED && r.gloveValidFrac == 0.0 -> "No calibrated glove data in these $span."
+        m.camera == SignModel.Need.REQUIRED && r.handValidFrac < MIN_VALID_FRAC ->
+            "Hand tracked in only ${pct(r.handValidFrac)} of the $span: no answer."
+        m.glove == SignModel.Need.REQUIRED && r.gloveValidFrac < MIN_VALID_FRAC ->
+            "Glove data in only ${pct(r.gloveValidFrac)} of the $span: no answer."
+        m.robust -> "No camera and no glove data in these $span."
+        else -> "No usable data in these $span."
+    }
+
     internal fun showOutcome(o: Outcome) {
         if (!o.fromTake) progress.visibility = View.INVISIBLE
-        val win = o.window
+        val rows = o.compare
+        if (rows != null) {
+            showCompare(o, rows)
+            return
+        }
+        val r = o.res
+        val span = spanText(o.model, o.fromTake)
         val detail = ArrayList<String>()
-        if (o.usedCam) detail += "hand in ${pct(win.handValidFrac)} of the 4 s"
-        if (o.usedGlove) detail += "glove in ${pct(win.gloveValidFrac)}"
+        if (o.usedCam) detail += "hand in ${pct(r.handValidFrac)} of the $span"
+        if (o.usedGlove) detail += "glove in ${pct(r.gloveValidFrac)}"
+        if (o.fromTake && r.windowsAnswered < r.windowsTotal) detail += "${r.windowsAnswered}/${r.windowsTotal} windows answered"
         detail += String.format(Locale.US, "%.0f ms", o.ms)
         detail += if (o.fromTake) "take" else "live"
-        val p = o.pred
+        val p = r.pred
         if (p == null) {
             clearResult()
             showingResult = true
-            resultHint.text = when {
-                o.model.camera == SignModel.Need.REQUIRED && win.handValidFrac == 0.0 ->
-                    "No hand was tracked in these 4 s. Keep the signing hand inside the picture."
-                else -> "No calibrated glove data in these 4 s."
-            }
+            resultBasis.text = "No answer"
+            resultBasis.setTextColor(ContextCompat.getColor(this, R.color.inf_warn))
+            resultHint.text = noAnswerText(o.model, r, o.blockCam, o.blockGlove, span)
             resultDetail.text = detail.joinToString(" · ")
             return
         }
@@ -1025,20 +1329,76 @@ class InferenceActivity : AppCompatActivity() {
         val top = p.top
         val conf = p.probs[top]
         val sure = conf >= CONFIDENT
-        val lowHand = o.model.camera == SignModel.Need.REQUIRED && win.handValidFrac < MIN_VALID_FRAC
-        val lowGlove = o.model.glove == SignModel.Need.REQUIRED && win.gloveValidFrac < MIN_VALID_FRAC
+        // a robust model has no required input: one with little data was simply dropped (see "based on")
+        val lowHand = o.model.camera == SignModel.Need.REQUIRED && r.handValidFrac < MIN_VALID_FRAC
+        val lowGlove = o.model.glove == SignModel.Need.REQUIRED && r.gloveValidFrac < MIN_VALID_FRAC
         resultLabel.text = o.model.classes[top]
         resultLabel.setTextColor(ContextCompat.getColor(this, if (sure && !lowHand && !lowGlove) R.color.inf_text else R.color.inf_warn))
         resultConf.text = pct(conf)
+        resultBasis.text = basisText(r.used, o.usedCam, o.usedGlove)
+        resultBasis.setTextColor(ContextCompat.getColor(this,
+            if (sensorLost(r.used, o.usedCam, o.usedGlove)) R.color.inf_warn else R.color.inf_text2))
         resultHint.text = when {
-            lowHand -> "Hand tracked in only ${pct(win.handValidFrac)} of the 4 s: do not trust this result."
-            lowGlove -> "Glove data in only ${pct(win.gloveValidFrac)} of the 4 s: do not trust this result."
+            lowHand -> "Hand tracked in only ${pct(r.handValidFrac)} of the $span: do not trust this result."
+            lowGlove -> "Glove data in only ${pct(r.gloveValidFrac)} of the $span: do not trust this result."
             !sure -> "Not sure (below ${pct(CONFIDENT)}). The model always answers one of its ${o.model.classes.size} signs."
             else -> ""
         }
         bars.setProbs(p.probs, top, sure && !lowHand && !lowGlove)
         resultDetail.text = detail.joinToString(" · ")
         if (o.fromTake) sentence.onSign(o.model.classes[top], sure && !lowHand && !lowGlove)
+    }
+
+    /** One line of the Compare card: model name, sign, percent, a thin confidence bar and a note. */
+    private fun setCompareRow(row: View, name: String, sign: String, conf: String, bar: Double, colorRes: Int, note: String) {
+        row.findViewById<TextView>(R.id.cmpName).text = name
+        val s = row.findViewById<TextView>(R.id.cmpSign)
+        s.text = sign
+        s.setTextColor(ContextCompat.getColor(this, colorRes))
+        row.findViewById<TextView>(R.id.cmpConf).text = conf
+        row.findViewById<ProgressBar>(R.id.cmpBar).progress = (bar.coerceIn(0.0, 1.0) * 1000).toInt()
+        row.findViewById<TextView>(R.id.cmpNote).text = note
+        row.contentDescription = listOf(name, sign, conf, note).filter { it.isNotEmpty() && it != "–" }.joinToString(", ")
+    }
+
+    /** The Compare take: the three models' answers about the same 4 s, the fused one last. */
+    private fun showCompare(o: Outcome, rows: List<CompareRow>) {
+        clearResult()
+        showingResult = true
+        for ((i, row) in rows.withIndex()) {
+            if (i >= cmpRows.size) break
+            val r = row.res
+            val p = r.pred
+            val fused = row.model.robust
+            if (p == null) {
+                val why = when {
+                    o.blockCam && row.model.camera == SignModel.Need.REQUIRED -> "camera blocked"
+                    o.blockGlove && row.model.glove == SignModel.Need.REQUIRED -> "glove blocked"
+                    row.model.camera == SignModel.Need.REQUIRED -> "no hand tracked in the take"
+                    row.model.glove == SignModel.Need.REQUIRED -> "no calibrated glove data in the take"
+                    else -> "No camera and no glove data"
+                }
+                setCompareRow(cmpRows[i], row.name, "no answer", "", 0.0, R.color.inf_text2, why)
+                continue
+            }
+            val top = p.top
+            val conf = p.probs[top]
+            val sure = conf >= CONFIDENT
+            val notes = ArrayList<String>()
+            if (fused) notes += basisText(r.used, usedCam = true, usedGlove = true)
+            if (!sure) notes += "not sure"
+            if (r.windowsAnswered < r.windowsTotal) notes += "${r.windowsAnswered}/${r.windowsTotal} windows answered"
+            setCompareRow(cmpRows[i], row.name, row.model.classes[top], pct(conf), conf,
+                if (sure) R.color.inf_text else R.color.inf_warn, notes.joinToString(" · "))
+        }
+        val r = o.res
+        resultDetail.text = listOf(
+            "hand in ${pct(r.handValidFrac)} of the 4 s", "glove in ${pct(r.gloveValidFrac)}",
+            String.format(Locale.US, "%.0f ms", o.ms), "compare",
+        ).joinToString(" · ")
+        // the caption (signs -> sentence) follows the fused model
+        val p = r.pred
+        if (p != null) sentence.onSign(o.model.classes[p.top], p.probs[p.top] >= CONFIDENT)
     }
 
     private fun chip(v: TextView, colorRes: Int, title: String, status: String) {
@@ -1060,6 +1420,9 @@ class InferenceActivity : AppCompatActivity() {
     private fun showChips(inp: Inputs) {
         when {
             !inp.useCam -> chip(chipCamera, R.color.inf_idle, "Camera", "off · not used")
+            // robust model / Compare: a missing input does not stop anything, it is left out
+            inp.permissive && !inp.camPermission -> chip(chipCamera, R.color.inf_warn, "Camera", "no permission · ignored")
+            inp.permissive && inp.camError.isNotEmpty() && !inp.camRunning -> chip(chipCamera, R.color.inf_warn, "Camera", "error · ignored")
             !inp.camPermission -> chip(chipCamera, R.color.inf_bad, "Camera", "no permission")
             !inp.camRunning -> chip(chipCamera, R.color.inf_warn, "Camera", "starting…")
             inp.handVisible -> chip(chipCamera, R.color.inf_ok, "Camera", String.format(Locale.US, "hand tracked · %.0f fps", inp.fps))
@@ -1068,15 +1431,20 @@ class InferenceActivity : AppCompatActivity() {
         when {
             // say when it is connected anyway, so "not used" is not read as "not connected"
             !inp.useGlove -> chip(chipGlove, R.color.inf_idle, "Glove", if (inp.gloveLive) "connected · not used" else "not used")
+            inp.permissive && !inp.btPermission -> chip(chipGlove, R.color.inf_warn, "Glove", "no permission · ignored")
             !inp.btPermission -> chip(chipGlove, R.color.inf_bad, "Glove", "no permission")
             inp.gloveLive -> chip(chipGlove, if (inp.gloveHz >= Quality.MIN_GLOVE_HZ) R.color.inf_ok else R.color.inf_warn,
                 "Glove", String.format(Locale.US, "connected · %.0f Hz", inp.gloveHz))
-            else -> chip(chipGlove, R.color.inf_bad, "Glove", if (glove.connected) "no data" else glove.state)
+            else -> chip(chipGlove, if (inp.permissive) R.color.inf_warn else R.color.inf_bad,
+                "Glove", if (glove.connected) "no data" else glove.state)
         }
         when {
             !inp.useGlove -> chip(chipCal, R.color.inf_idle, "Calibration", "not needed")
             cal != null -> chip(chipCal, R.color.inf_warn, "Calibration", "in progress…")
             inp.calValid -> chip(chipCal, R.color.inf_ok, "Calibration", "done · tap to redo")
+            // not forced for a robust model / Compare: tap the chip to calibrate
+            inp.permissive && inp.gloveLive -> chip(chipCal, R.color.inf_warn, "Calibration", "not done · glove ignored")
+            inp.permissive -> chip(chipCal, R.color.inf_idle, "Calibration", "not done")
             else -> chip(chipCal, R.color.inf_bad, "Calibration", "tap to calibrate")
         }
         chipCal.isClickable = inp.useGlove

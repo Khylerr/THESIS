@@ -6,6 +6,7 @@ import android.os.Looper
 import android.view.View
 import android.widget.TextView
 import com.aisla.core.SignGloss
+import com.aisla.core.SignDecision
 import com.aisla.core.SignModel
 import com.aisla.core.SignWindow
 import org.junit.Assert.assertEquals
@@ -65,7 +66,8 @@ class SentenceStripTest {
         idle()
         fun take(case: String, fromTake: Boolean = true, hand: Double = 1.0) {
             val win = SignWindow.Window(xs[cases.indexOf(case)], 110, hand, 1.0)
-            a.showOutcome(InferenceActivity.Outcome(win, m.predict(win.x), 3.0, m, usedCam = true, usedGlove = true, fromTake = fromTake))
+            val res = SignDecision.Result(m.predict(win.x), SignDecision.Used.BOTH, win.handValidFrac, win.gloveValidFrac, 1, 1)
+            a.showOutcome(InferenceActivity.Outcome(res, 3.0, m, usedCam = true, usedGlove = true, fromTake = fromTake))
             idle(50)
         }
         val sureCase = "phone_take_home_glove_calibrated"
