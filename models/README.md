@@ -9,7 +9,8 @@ Full story and evidence: `HANDOFF.md` section 14. Short version:
 | `export_models.py` | Checkpoints → `../shared/models/<id>.aislm`, the files the Android app bundles. **Holds every setting a checkpoint does not store** (input columns, masked columns, conv padding, pooling, which inputs a model needs, its name in the app). |
 | `make_model_golden.py` | Runs the checkpoints in **real PyTorch** and writes `../shared/golden/sign_model/`. The Kotlin test `SignModelTest` must reproduce these numbers. Needs `torch` + `numpy`. |
 | `checkpoints/fe_2026-11-30/` | The five 7-class "FE" (spec v4) checkpoints. **Kept, no longer exported** (HANDOFF §17, §21). |
-| `checkpoints/fe_2026-12-02/` | The ten **9-class** FE checkpoints (B, E, F, **I, J**, L, R, U, i-love-you) from Andrei's Drive zip of 2026-12-02: `aug60` set (augmentation ×4, 60 epochs) = app order 1–5, `raw` set (no augmentation, 100 epochs) = order 6–10. **These are what the app ships.** HANDOFF §21. |
+| `checkpoints/fe_2026-12-02/` | The ten **9-class** FE checkpoints (B, E, F, **I, J**, L, R, U, i-love-you) from Andrei's Drive zip of 2026-12-02: `aug60` set (augmentation ×4, 60 epochs) = app order 1–5, `raw` set (no augmentation, 100 epochs) = order 6–10. Shipped in `app-2026-12-02`; no longer exported since 2026-12-02b. HANDOFF §21. |
+| `checkpoints/fe_2026-12-02b_12signs/` | The ten **12-sign** FE checkpoints (B, E, F, I, J, L, R, **Sorry, Thank-you**, U, i-love-you, **Ñ**) from Andrei's Drive zip `THESIS_MODELS_FE_12signs` of 2026-12-02: same names, features, window and arch as the 9-class set, scaler refitted. **Only the `aug60` five are exported (app order 1-5); these are what the app ships.** `raw` stays on disk. HANDOFF §22. |
 | `pth_reader_np.py` | Like `pth_reader.py`, also accepts the plain numpy arrays the FE checkpoints store. |
 | `fe_v4.py` | Spec v4 feature maths (102 columns), copied from Andrei's notebook = Kotlin `FeatureV4.kt`. |
 | `make_model_golden_v4.py` | PyTorch reference for every `FE_MODELS` entry → `../shared/golden/sign_model_v4/` (`SignModelV4Test`). Needs torch + numpy + pandas. |
@@ -45,18 +46,21 @@ change it in `export_models.py` (`COMMON`, `MODELS`) and repeat steps 3–5. A d
 *pooling* also needs a new branch in `SignModel.kt` and `make_model_golden.py` (both refuse
 unknown values instead of guessing).
 
-## FE (spec v4) models, current set (2026-12-02)
+## FE (spec v4) models, current set (2026-12-02b, 12 signs)
 
 `FE_MODELS` in `export_models.py` reads everything from the checkpoint (features, scaler, window,
 arch, classes); only the app texts and camera/glove needs are written there. Today's set is
-`FE_CKPT_DIR = checkpoints/fe_2026-12-02` with ids `multimodal_fe_{aug60,raw}_moddrop`,
-`dualbranch_fe_{aug60,raw}_moddrop`, `multimodal_fe_{aug60,raw}_no_drop`,
-`unimodal_vision_fe_{aug60,raw}`, `unimodal_glove_fe_{aug60,raw}`. Compare mode uses the three
-`aug60` ones (`InferenceActivity.CMP_*`).
+`FE_CKPT_DIR = checkpoints/fe_2026-12-02b_12signs`, **aug60 only**: `multimodal_fe_aug60_moddrop`,
+`dualbranch_fe_aug60_moddrop`, `multimodal_fe_aug60_no_drop`, `unimodal_vision_fe_aug60`,
+`unimodal_glove_fe_aug60` (the `raw` five are in the folder; add `_fe_set("raw", 6, ...)` back to
+export them). Compare mode uses the three fused/vision/glove ones (`InferenceActivity.CMP_*`).
 
-Classes: the checkpoints already call them `I` and `J` (JP, 2026-12-02: "i is SO9, j is SO8"),
-so nothing is renamed; the header line `class_note=` records JP's names. New header keys:
-`val_acc_best`, `aug_factor`, `class_note`. I and J have no gloss word (`SignGloss.NO_WORD`).
+Classes (12): `B, E, F, I, J, L, R, Sorry, Thank-you, U, i-love-you, Ñ` (Ñ = U+00D1, stored as
+UTF-8 in the `.aislm` header). The checkpoints already call I and J so (JP, 2026-12-02: "i is SO9,
+j is SO8"); the header line `class_note=` records JP's names and the enye. Other header keys:
+`val_acc_best`, `aug_factor`. Gloss: `Thank-you` = "THANK YOU"; I, J, Ñ have no word
+(`SignGloss.NO_WORD`); `Sorry` has none because the T5 does not know SORRY (`SignGloss.NOT_IN_T5`).
+Previous set: 9 classes in `checkpoints/fe_2026-12-02` (HANDOFF §21).
 
 Steps after a new FE zip: copy the `.pth` files to a new dated `checkpoints/fe_<date>/`, point
 `FE_CKPT_DIR` at it (and the ids in `FE_MODELS`, `SignModelV4Test.ids`, `InferenceActivity.CMP_*`

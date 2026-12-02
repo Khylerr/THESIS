@@ -231,7 +231,7 @@ class NavigationTest {
         assertFalse(a.isFinishing)
         assertEquals("Test a model", text(a, R.id.appTitle))
         assertEquals("Glove only", text(a, R.id.modelTitle))
-        assertEquals(14, a.models.size)   // 10 FE models (9 signs, 2026-12-02) + 4 old
+        assertEquals(9, a.models.size)   // 5 FE models (12 signs, 2026-12-02b) + 4 old
         assertTrue(text(a, R.id.btnAction).isNotEmpty())
         assertEquals(1, UiTestKit.tickerCount(a))
         // the chips are filled in again

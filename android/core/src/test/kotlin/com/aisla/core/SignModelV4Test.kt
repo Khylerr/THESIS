@@ -22,8 +22,8 @@ import java.nio.ByteOrder
 class SignModelV4Test {
     private val goldenDir = File(System.getProperty("golden.dir") ?: "../../shared/golden")
     private val modelDir = File(System.getProperty("models.dir") ?: "../../shared/models")
-    /** The 9-class set of 2026-12-02: "aug60" (app default, order 1-5) then "raw" (order 6-10). */
-    private val ids = listOf("aug60", "raw").flatMap { t ->
+    /** The 12-sign set of 2026-12-02b: only "aug60" is exported (order 1-5); "raw" stays on disk. */
+    private val ids = listOf("aug60").flatMap { t ->
         listOf("multimodal_fe_${t}_moddrop", "dualbranch_fe_${t}_moddrop", "multimodal_fe_${t}_no_drop", "unimodal_vision_fe_$t", "unimodal_glove_fe_$t")
     }
     private val oldIds = listOf("multimodal_raw", "multimodal_augmented_60reps", "unimodal_vision_raw", "unimodal_glove_raw")
@@ -122,22 +122,23 @@ class SignModelV4Test {
             assertEquals(102, m.scalerMean!!.size)
             assertEquals(102, m.scalerStd!!.size)
             assertEquals(FeatureV4.COLUMNS.joinToString("|"), m.header["feature_cols"])
-            // I and J (JP 2026-12-02: I = his SO9, J = his SO8) are named so in the checkpoints already
-            assertEquals(listOf("B", "E", "F", "I", "J", "L", "R", "U", "i-love-you"), m.classes)
+            // I and J (JP 2026-12-02: I = his SO9, J = his SO8) are named so in the checkpoints already;
+            // the 12-sign set (2026-12-02b) adds Sorry, Thank-you and the letter Ñ (enye)
+            assertEquals(listOf("B", "E", "F", "I", "J", "L", "R", "Sorry", "Thank-you", "U", "i-love-you", "Ñ"), m.classes)
             assertEquals(m.id, if (m.id.startsWith("dualbranch_")) "dual_branch" else "cnn_bilstm", m.arch)
             assertEquals(m.id, m.id.endsWith("_moddrop"), m.robust)
-            // the scaler is the same in all ten
+            // the scaler is the same in all five
             assertArrayEquals(all[0].scalerMean, m.scalerMean, 0f)
             assertArrayEquals(all[0].scalerStd, m.scalerStd, 0f)
         }
-        assertEquals((1..10).toList(), all.map { it.order })
+        assertEquals((1..5).toList(), all.map { it.order })
         val o = SignModel.Need.OPTIONAL
         val r = SignModel.Need.REQUIRED
         val off = SignModel.Need.OFF
-        assertEquals(listOf(o, o, r, r, off).let { it + it }, all.map { it.camera })
-        assertEquals(listOf(o, o, r, off, r).let { it + it }, all.map { it.glove })
+        assertEquals(listOf(o, o, r, r, off), all.map { it.camera })
+        assertEquals(listOf(o, o, r, off, r), all.map { it.glove })
         fun zeroCols(m: SignModel) = m.zeroCols.indices.filter { m.zeroCols[it] }
-        for (k in listOf(0, 5)) {
+        for (k in listOf(0)) {
             assertEquals(emptyList<Int>(), zeroCols(all[k]))
             assertEquals(emptyList<Int>(), zeroCols(all[k + 1]))
             assertEquals(emptyList<Int>(), zeroCols(all[k + 2]))
@@ -267,7 +268,7 @@ class SignModelV4Test {
     // ------------------------------------------------------------------ (b) forward pass
     @Test
     fun forwardPassMatchesPyTorch() {
-        assertEquals(9, shape.classes)   // B E F I J L R U i-love-you (2026-12-02)
+        assertEquals(12, shape.classes)   // B E F I J L R Sorry Thank-you U i-love-you Ñ (2026-12-02b)
         var worstAll = 0.0
         for (id in ids) {
             val m = model(id)

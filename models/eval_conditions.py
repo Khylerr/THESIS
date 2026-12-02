@@ -6,7 +6,8 @@ Question (adviser, via JP 2026-12-01/02): is there a sign that vision alone gets
 glove / fused model gets right? I and J have the same handshape (pinky up); J adds a traced
 movement. Expectation to TEST: vision-only confuses I and J, glove-only and fused separate them.
 
-What it does, for every model in export_models.FE_MODELS (checkpoints/fe_2026-12-02/):
+What it does, for every model in export_models.FE_MODELS (export_models.FE_CKPT_DIR; since 2026-12-02b
+  the 12-sign set in checkpoints/fe_2026-12-02b_12signs/, which also has I and J):
   1. Takes = every *_norm.csv under the folder (recursive, sorted), class = 2nd "_" token of the
      file name, exactly like the training notebook (Cell 2).
   2. Held-out takes = the notebook's split (Cell 4: train_test_split(test_size=0.2,

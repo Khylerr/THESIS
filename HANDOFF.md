@@ -187,6 +187,11 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
 - **2026-11-06 CV review:** Verified JP's role as AISL-A thesis team lead and summarized the
   recorder prototype and pilot synchronization results in his one-page Computer Engineering OJT CV.
 
+- **2026-12-02b 12-sign models (§22):** Sorry, Thank-you and Ñ added (12 classes); only the `aug60`
+  five are in the app (9 models in the picker with the 4 Nov 16 ones). APK
+  `D:\College\Thesis\AISL-A_app_2026-12-02b.apk` (not on a phone, not released, not committed).
+  Vision-only is now clearly weakest (93.9 % of 377 held-out windows vs 100 % glove / fused).
+
 - **2026-12-02 I/J models (§21):** ten 9-class FE checkpoints (B E F I J L R U i-love-you,
   `aug60` + `raw` variants) exported and in the app; 7-class FE set dropped from the app list.
   Tests 115/119 pass, APK `D:\College\Thesis\AISL-A_app_2026-12-02.apk` (not on a phone, not
@@ -328,7 +333,7 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
     docx: `D:\College\Thesis\Claude outputs\Chapter5_Methodology_v2_2026-12-02_tracked.docx`.
     Team: review/accept the changes in Word (or paste into the Google Doc), answer the
     `[CONFIRM]`/`[DECIDE]` items left in the text (list in §20.1; Figures 5.1 and 5.5 are already
-    redrawn, Figure 5.7 still says 15-31 ms for v4), fill Appendix [X] (PRO2 test matrix), and
+    redrawn, and so is 5.7), fill Appendix [X] (PRO2 test matrix), and
     update Ch3/Ch4 to the ESP32 + phone design. Decide the SO1 filter fix (2.2 µF + DLPF 21 Hz, or
     reword SO1).
 
@@ -337,6 +342,13 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
     from J on clean takes (99 %), so "vision fails, fused fixes it" is NOT supported yet.
     Next: (a) JP gets the dataset from Andrei and runs `models/eval_conditions.py` (§21.4);
     (b) JP films the §21.5 checklist; (c) JP decides on releasing and on keeping both variants.
+
+16. **12-sign models (2026-12-02b, §22).** B E F I J L R Sorry Thank-you U i-love-you Ñ, aug60 only, in
+    the app (APK `AISL-A_app_2026-12-02b.apk`; not committed, not released, not on a phone).
+    Vision-only ends at 23/377 wrong held-out windows vs 0 for glove-only and fused: first
+    training-history support for "the glove adds something"; which signs is unknown without
+    the dataset. Next: JP films §22.5, gets the 12-sign data from Andrei for `eval_conditions.py`,
+    decides on release / raw variant / a word for Sorry.
 
 ## 7. Known issues / caveats
 
@@ -2037,9 +2049,12 @@ capacitor value and DLPF setting (circuit owner), Appendix [X] number.
 - In the tracked docx the old picture is a tracked deletion and the new one a tracked insertion
   (Word shows both; 27 pages with markup). The clean docx has only the new pictures.
 - PNGs + scripts: `D:\College\Thesis\Claude outputs\Ch5_figures_v2\` (`fig51.py`, `fig55.py`,
-  `figkit.py`, README with the regenerate command).
-- Still old: **Figure 5.7** (image) says ".aislm Kotlin Engine 15-31 ms / window on mobile" for the
-  v4 pipeline; that number is from the v3 models (v4 not timed on a phone).
+  `fig57.py`, `figkit.py`, README with the regenerate commands).
+- **Figure 5.7 redrawn too (JP: "Yes, fix 5.7").** The old image said ".aislm Kotlin Engine 15-31 ms
+  / window on mobile" for the v4 pipeline, but 15–31 ms is the v3 models' Galaxy A56 timing. Stage 4
+  now reads "Custom Pure-Kotlin Forward Pass / ≤ 5.8 × 10⁻⁶ Max Diff vs PyTorch / v4 Latency: Not Yet
+  Timed". Everything else in the figure is unchanged (ASCII "->", ">=", "x", "theta" became →, ≥, ×, θ).
+  Tracked copy is now 28 pages with markup (3 old + 3 new figures); clean copy still 26.
 Pre-existing formatting kept as is: 29 runs use the font Nova Mono (monospace; from the Google Docs
 export), one Cardo and one Andika run, so some paragraphs look typewriter-style.
 
@@ -2200,6 +2215,121 @@ data only (45 copies of one take): runs, and the split check correctly said "DIF
 - JP: what are "SO9"/"SO8" (file names? sign IDs?). The models say `I`/`J`.
 - Andrei: dataset + which notebook settings produced `aug60` / `raw` (21.4).
 - Still open: §19.2 findings (not touched here), no "no sign" class.
+
+## 22. 12-sign models: Sorry, Thank-you and Ñ added (2026-12-02b)
+
+### 22.1 Why
+JP 2026-12-02: "here are the latest models" (Andrei's Drive zip
+`THESIS_MODELS_FE_12signs-20261202T081747Z-1-001.zip`, 1,169,573 bytes), relayed by the parent AI
+session with the brief: import it the same way as the 9-class I/J set (§21), do not commit, push
+or release.
+
+### 22.2 What the zip contained
+Inspected in a new scratch folder with `models/pth_reader_np.py` (`python -I`, no pickle code run).
+- 10 checkpoints, same names as the 9-class set: `{multimodal_fe,dualbranch_fe}_{aug60,raw}_moddrop`,
+  `multimodal_fe_{aug60,raw}_no_drop`, `unimodal_{vision,glove}_fe_{aug60,raw}`. All new (none
+  byte-identical to the 9-class files).
+- Same as before: `arch` `cnn_bilstm` (27,886 weights) / `dual_branch_cnn_bilstm` (36,341),
+  `in_channels` 102, window 60, stride 5, `conv_padding` 0, `pooling` last_step, `spec_version` 4,
+  vision group 0-62, glove group 63-101. **`feature_cols` identical to the 9-class set** (which
+  equals `fe_v4.py`; `export_models.py` re-checks it against `fe_expected_columns()` on export),
+  so `FeatureV4.kt` and the golden pipeline needed no change. Scaler refitted (differs from the
+  9-class one; identical across the ten). `aug_factor` 4 (aug60, 60 epochs) / 0 (raw, 100 epochs).
+- **12 classes**, `class_to_idx` order: `B, E, F, I, J, L, R, Sorry, Thank-you, U, i-love-you, Ñ`.
+  New versus the 9-class set: **`Sorry`, `Thank-you`, `Ñ`** (U+00D1, the FSL letter enye: N's
+  handshape plus a movement, the same idea as I/J). The `Ñ` name is stored as one UTF-8 character
+  (0xC3 0x91); a Windows console shows it as `�` unless it prints UTF-8. The `.aislm` header is
+  UTF-8 and `SignModel.parse` reads it as UTF-8 (checked by the class-list tests).
+- Validation set: **377 windows (29 takes x 13)** in every history (accuracies are k/377).
+
+| model (aug60 / raw) | last val | best val | wrong windows at the end | epochs with 0 wrong |
+|---|---|---|---|---|
+| Fused (moddrop) | 100 % / 100 % | 100 % / 100 % | 0 / 0 | 56 of 60 / 94 of 100 |
+| Fused, dual branch | 100 % / 99.7 % | 100 % / 100 % | 0 / 1 | 58 of 60 / 70 of 100 |
+| Fused, no dropout | 100 % / 100 % | 100 % / 100 % | 0 / 0 | 59 of 60 / 91 of 100 |
+| **Vision only** | **93.9 % / 93.1 %** | 97.3 % / 96.8 % | **23 / 26** | **0 of 60 / 0 of 100** |
+| Glove only | 100 % / 99.5 % | 100 % / 100 % | 0 / 2 | 47 of 60 / 7 of 100 |
+
+### 22.3 What was changed (all uncommitted)
+- `models/checkpoints/fe_2026-12-02b_12signs/`: the 10 `.pth` files (older folders kept).
+- `models/export_models.py`: `FE_CKPT_DIR` -> that folder; **only the `aug60` set is exported**
+  (`FE_MODELS = _fe_set("aug60", 1, ...)`). Reason: aug60 and raw do not differ meaningfully (the
+  table above; raw is slightly worse for vision and glove), and a 9-entry picker is easier to
+  demo than 14. The raw checkpoints stay in the folder; one line in `_fe_set` brings them back.
+  `class_note` header also says "Ñ = the letter enye (U+00D1)".
+- `shared/models/`: the five `*_aug60*` FE `.aislm` replaced with the 12-sign ones; the five
+  `*_raw*` FE files deleted. The four Nov 16 v3 models (orders 11-14) unchanged. **The app lists
+  9 models**: Fused (robust), Fused dual branch (robust), Fused (no dropout training), Vision
+  only, Glove only (all 12 signs), then the 4 "Old ... (Nov 16)" models.
+- `shared/golden/sign_model_v4/`: regenerated with `models/make_model_golden_v4.py` (throwaway
+  torch venv of 2026-12-01); `shape.txt` = `4 120 79 102 3 13 12`; five `*_logits.f32`.
+- `SignGloss.kt`: `Thank-you` -> `"THANK YOU"` (both words are T5 vocabulary; the T5 gives
+  "Thank you."). `Ñ` joins `NO_WORD` (letters: shown, never added to the sentence). New set
+  `NOT_IN_T5 = {"Sorry"}`: a real sign, but SORRY is not in the T5's vocabulary, so it is shown
+  by name and not added ("Sorry: the sentence model does not know this word yet, not added.").
+  The test fails on purpose once SORRY becomes a T5 word, as a reminder to give it its word.
+- `SentenceStrip.onSign`: the `NOT_IN_T5` note. `SentenceStripTest`: multi-word glosses are
+  checked word by word; Ñ/Sorry presence asserted.
+- Tests: `SignModelV4Test` (aug60 only, 12 classes, orders 1-5, `shape.classes == 12`),
+  `InferenceScreenTest` (9 ids, "· 12 signs", picker count 9, row 5 = "Old multimodal (Nov 16)"),
+  `NavigationTest` (9 models). Compare mode unchanged (same aug60 ids).
+- `models/eval_conditions.py`: docstring points at the 12-sign folder (code unchanged; it reads
+  `FE_CKPT_DIR`).
+- `ProbBarsView`: **more than 9 classes are drawn in two columns of 20 dp rows** (12 signs =
+  6 rows = 120 dp; label column up to half a column wide), instead of shrinking rows: 12 rows at
+  17 dp made the camera picture smaller than the 250 dp `fitsANormalPhoneWithoutScrolling` needs.
+  Checked on the regenerated screenshots at 411x891 (`13_based_on_both.png`: all 12 labels +
+  percentages readable) and 360x640 (`09_small_phone_multimodal_fe_aug60_moddrop_*.png`: labels
+  fit, bars short but visible; the page scrolls to the main button as before). Compare rows
+  (`15_compare_all_three.png`) are unchanged and fine. `fitsASmallPhone` now checks "every sign
+  gets a 20 dp row" (7 rows for 7 signs, 6 rows for 12) instead of "at least 7 rows".
+- Result: `:core:test` 115 (11 skipped), `:app:testDebugUnitTest` 119 (1 skipped), all pass;
+  Kotlin matches the new PyTorch goldens. APK `D:\College\Thesis\AISL-A_app_2026-12-02b.apk`
+  (161,532,647 bytes, sha256 `51cbbe4cddc53872...`, 9 `.aislm` inside). Not installed on a phone.
+
+### 22.4 What the numbers do and do not show
+- **New: vision-only is clearly the weakest model on the 12-sign set.** 23 (aug60) / 26 (raw) of
+  377 held-out windows wrong at the end, never 0 in any epoch (best 10 / 12 wrong), while glove-only
+  and all three fused models end at 0 (raw glove 2, raw dual branch 1). With 9 signs vision-only
+  had 2-3 wrong of 286 (§21.4). So adding Sorry / Thank-you / Ñ made the camera alone noticeably
+  worse, and the glove (alone or fused) fixed it. **This is the first training-history result
+  that supports "the glove/IMU adds something vision lacks"**, at the level of all 12 classes.
+- **Not shown: which signs vision gets wrong.** 23 wrong windows could be I/J, N/Ñ-type movement
+  letters, Sorry vs Thank-you, or spread out; a checkpoint does not say. Per take (13 windows
+  averaged, like the app's 4 s mode) vision is probably right on most of the 29 takes; 23 windows
+  is under 2 takes' worth.
+- **Dataset: still not on this PC** (only `MediaPipe/data_norm/S01`: hello/home/thank-you pilot
+  takes, no I/J/Ñ/Sorry), so no per-class table. `models/eval_conditions.py <data_norm>` on
+  Andrei's 12-sign data gives it (FOCUS is I/J; the full 12x12 confusion CSVs show Ñ and Sorry too).
+- **All-zero / missing input answers (changed again, from the goldens):** vision-only with no hand
+  data -> **Thank-you** (~49 %, all 13 windows); glove-only with no glove data -> **R** (100 %);
+  the no-dropout fused model with the camera zeroed -> **Ñ** (93-100 %) or J. The robust fused
+  models keep the right answer (i-love-you) with either group zeroed on the real take. So: do not
+  demo **Thank-you** in a "no hand / bad camera" shot, **R** when blocking the glove, or **Ñ / J**
+  when blocking the camera on the no-dropout model.
+
+### 22.5 Filming checklist (replaces §21.5 for this build)
+1. Install `AISL-A_app_2026-12-02b.apk`, connect + calibrate the glove, Test a model -> Compare
+   (vision = `unimodal_vision_fe_aug60`, glove = `unimodal_glove_fe_aug60`, fused =
+   `multimodal_fe_aug60_moddrop`, all 12-sign now).
+2. Sign each of the 12 once, clean, good light, and note which ones vision-only gets wrong or
+   is unsure about. **Those are the candidates for the adviser's shot** (the history says there are
+   some, not which). Likely suspects: the movement letters J and Ñ, and Sorry vs Thank-you.
+3. For the sign(s) vision gets wrong: repeat 5x to show it is not a fluke, with glove-only and
+   fused on screen giving the right answer.
+4. If clean signs all agree: make the camera's job hard (dim light / backlight, sign at the frame
+   edge, fast movement), same as §21.5 step 3. **Check "Hand in X %"**: a vision "Thank-you" with
+   little hand data means "no hand", not a mistake between signs.
+5. Block camera / Block glove shots (§17.7): avoid Thank-you, R, Ñ and J as the demo sign there
+   (22.4).
+
+### 22.6 Open questions
+- JP: OK that the picker dropped the `raw` variant (9 models instead of 14)?
+- JP / team: give **Sorry** a sentence word? Needs SORRY in the T5's training data (T5 retrain); until
+  then it is shown but not added.
+- Andrei: the 12-sign `data_norm` (for `eval_conditions.py`) and the notebook's per-class confusion
+  matrices (Cell 12) for vision-only.
+- Still open: §19.2 findings, no "no sign" class, nothing of this run on a phone.
 
 ## 10. Progress report notes (Report No. 5, Part C — sync method)
 
@@ -2666,6 +2796,10 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
   "Evaluation Smartphone". Swapped into both Ch5 v2 docx files (tracked swap in the tracked copy);
   PNGs + scripts in `Claude outputs\Ch5_figures_v2\`. Re-rendered in Word and checked. Figure 5.7
   still says 15-31 ms for v4.
+- 2026-12-02 — Figure 5.7 redrawn (§20.1; JP: "Yes, fix 5.7"): Stage 4 ".aislm" box no longer
+  claims 15–31 ms for v4 ("v4 Latency: Not Yet Timed"; 15–31 ms was v3 on the Galaxy A56). Swapped
+  into both Ch5 v2 docx files the same way; accept-all = clean and reject-all = original re-checked;
+  re-rendered in Word (clean 26 pages, tracked 28).
 - 2026-12-02 — On JP's request the AI tool's name was removed from the repo's text files: reworded
   in `HANDOFF.md` and `AGENTS.md`; the per-tool instruction file in the repo root is no longer
   tracked (it stays on JP's PC, listed in `.git/info/exclude`, and only says "read `AGENTS.md`").
@@ -2676,3 +2810,12 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
   plan, draft matrix docx, adviser's template, README, the six tools; `tests/tools/__pycache__/`
   left out and deleted), the firmware `PRINT_TIMING_US` flag (off by default, not flashed) and
   this file, then pushed `android-app`. Paulo can now get the tools from GitHub.
+- 2026-12-02 — 12-sign FE models (§22; JP: "here are the latest models", via the parent AI session):
+  10 new checkpoints (same names/arch/features, scaler refitted), classes + Sorry, Thank-you, Ñ.
+  Copied to `checkpoints/fe_2026-12-02b_12signs/`; only aug60 exported (raw dropped from the
+  picker: 9 models); goldens regenerated (`summary.csv` now written as UTF-8); Thank-you = "THANK
+  YOU", Ñ no word (letter), Sorry no word (not a T5 word, `SignGloss.NOT_IN_T5`); tests updated
+  (core 115, app 119 pass; 12 bars in two columns). APK `AISL-A_app_2026-12-02b.apk`. Not committed.
+- 2026-12-02 — Released `app-2026-12-02b` (12-sign models, §22) on JP's "Yes, release it":
+  https://github.com/Khylerr/THESIS/releases/tag/app-2026-12-02b , asset `AISL-A_app_2026-12-02b.apk`
+  (161,532,647 bytes). Not run on a phone; §19.2 findings still open.

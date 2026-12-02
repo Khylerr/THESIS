@@ -66,6 +66,7 @@ class SentenceStrip(private val activity: Activity, private val root: View) : Au
         val w = SignGloss.word(signClass)
         when {
             w == null && signClass in SignGloss.NO_WORD -> note("$signClass is a letter for the camera/glove test: not added to the sentence.")
+            w == null && signClass in SignGloss.NOT_IN_T5 -> note("$signClass: the sentence model does not know this word yet, not added.")
             w == null -> note("$signClass has no word yet.")
             !sure -> note("Not added: the model was not sure about $signClass. Try the sign again.")
             else -> {

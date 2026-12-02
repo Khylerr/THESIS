@@ -194,7 +194,12 @@ def zero_cols(spec):
 # Two training variants, both exported: "aug60" (augmentation x4, 60 epochs) = the app's default
 # five, and "raw" (no augmentation, 100 epochs). The 7-class set of 2026-11-30 stays in
 # checkpoints/fe_2026-11-30/ but is no longer exported (the 9-class set covers its 7 signs).
-FE_CKPT_DIR = os.path.join(CKPT_DIR, "fe_2026-12-02")
+# 2026-12-02b: the 12-sign set (the 9 above + "Sorry", "Thank-you" and the letter "Ñ", U+00D1)
+# from Andrei's Drive zip THESIS_MODELS_FE_12signs-20261202T081747Z (JP: "here are the latest
+# models"). Same features / window / arch; scaler refitted. The zip again has aug60 and raw; their
+# validation histories do not differ meaningfully, so only "aug60" is exported (short picker);
+# the raw checkpoints stay in the folder. The 9-class set stays in checkpoints/fe_2026-12-02/.
+FE_CKPT_DIR = os.path.join(CKPT_DIR, "fe_2026-12-02b_12signs")
 FE_TAKE_LEN = 120          # steps of the 4 s take the features are computed over (30 Hz x 4 s)
 
 
@@ -242,8 +247,9 @@ def _fe_set(tag, first_order, suffix, note_extra):
 
 # camera/glove "optional" on a fused model = trained with modality dropout: the app may zero a
 # lost sensor's whole group (features + valid flag), exactly as training did. At least one is needed.
-FE_MODELS = (_fe_set("aug60", 1, "", "Training data augmented x4, 60 epochs.")
-             + _fe_set("raw", 6, " · no augmentation", "No training augmentation, 100 epochs."))
+FE_MODELS = _fe_set("aug60", 1, "", "Training data augmented x4, 60 epochs.")
+# The 9-class release (app-2026-12-02) also exported _fe_set("raw", 6, " · no augmentation",
+# "No training augmentation, 100 epochs."); dropped from the 12-sign app list (see above).
 
 
 def _bn(name):
@@ -359,7 +365,8 @@ def export_fe(m):
     if "aug_factor" in ck:
         header["aug_factor"] = str(int(ck["aug_factor"]))
     if "I" in classes and "J" in classes:   # traceability of JP's names (2026-12-02)
-        header["class_note"] = "I = JP's SO9, J = JP's SO8; class strings unchanged from the checkpoint"
+        header["class_note"] = ("I = JP's SO9, J = JP's SO8; class strings unchanged from the checkpoint"
+                                + ("; Ñ = the letter enye (U+00D1)" if "Ñ" in classes else ""))
     all_tensors = [("scaler_mean", (n_in,)), ("scaler_std", (n_in,))] + model_tensors
     header["tensors"] = ",".join(f"{n}:{'x'.join(str(d) for d in shape)}" for n, shape in all_tensors)
 

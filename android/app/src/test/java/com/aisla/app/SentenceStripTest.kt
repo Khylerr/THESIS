@@ -10,6 +10,7 @@ import com.aisla.core.SignDecision
 import com.aisla.core.SignModel
 import com.aisla.core.SignWindow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,12 +46,14 @@ class SentenceStripTest {
         val classes = File(goldenDir, "../models").listFiles { f -> f.name.endsWith(".aislm") }.orEmpty()
             .flatMap { SignModel.parse(it.readBytes()).classes }.toSet()
         assertTrue("no sign models found", classes.isNotEmpty())
-        assertTrue("I and J are in the models", classes.containsAll(SignGloss.NO_WORD))
+        assertTrue("I, J and Ñ are in the models", classes.containsAll(SignGloss.NO_WORD))
+        assertTrue("Sorry is in the models", classes.containsAll(SignGloss.NOT_IN_T5))
+        for (c in SignGloss.NOT_IN_T5) assertFalse("$c is a T5 word now: give it a word", c.uppercase() in T5Activity.VOCAB)
         for (c in classes) {
             val w = SignGloss.word(c)
-            if (c in SignGloss.NO_WORD) { assertEquals("$c must have no word", null, w); continue }
+            if (c in SignGloss.NO_WORD || c in SignGloss.NOT_IN_T5) { assertEquals("$c must have no word", null, w); continue }
             assertTrue("$c has no word", w != null)
-            assertTrue("$c -> $w is not a T5 word", w in T5Activity.VOCAB)
+            for (word in w!!.split(" ")) assertTrue("$c -> $w: $word is not a T5 word", word in T5Activity.VOCAB)
         }
         assertEquals("one word per sign", SignGloss.MAP.size, SignGloss.MAP.values.toSet().size)
         for ((_, gloss) in SignGloss.EXAMPLES) assertEquals(gloss, null, T5Activity.rejectReason(gloss))

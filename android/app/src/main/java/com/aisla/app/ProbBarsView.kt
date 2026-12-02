@@ -18,9 +18,13 @@ class ProbBarsView @JvmOverloads constructor(context: Context, attrs: AttributeS
     private var confident = true
 
     private val dp = resources.displayMetrics.density
-    // 7 signs = 140dp (InferenceScreenTest.fitsASmallPhone). More than 7 (the 9-class models of
+    // 7 signs = 140dp (InferenceScreenTest.fitsASmallPhone). 8-9 signs (the 9-class models of
     // 2026-12-02: + I, J) get 17dp rows, so 9 rows = 153dp and the camera picture keeps its size.
-    private val rowH get() = (if (labels.size > 7) 17f else 20f) * dp
+    // More than 9 (the 12-sign models of 2026-12-02b) are drawn in two columns of 20dp rows, top to
+    // bottom then the next column (12 signs = 6 rows = 120dp), so the text keeps its size.
+    private val cols get() = if (labels.size > 9) 2 else 1
+    private val rows get() = (labels.size + cols - 1) / cols
+    private val rowH get() = (if (cols == 1 && labels.size > 7) 17f else 20f) * dp
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = resources.getDimension(R.dimen.app_text_body) }
     private val bar = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
@@ -49,7 +53,7 @@ class ProbBarsView @JvmOverloads constructor(context: Context, attrs: AttributeS
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val h = (rowH * labels.size).toInt() + paddingTop + paddingBottom
+        val h = (rowH * rows).toInt() + paddingTop + paddingBottom
         setMeasuredDimension(getDefaultSize(suggestedMinimumWidth, widthMeasureSpec), resolveSize(h, heightMeasureSpec))
     }
 
@@ -57,15 +61,19 @@ class ProbBarsView @JvmOverloads constructor(context: Context, attrs: AttributeS
         super.onDraw(canvas)
         if (labels.isEmpty()) return
         text.typeface = Typeface.DEFAULT_BOLD
-        val labelW = minOf(labels.maxOf { text.measureText(it) }, width * 0.38f)
-        val pctW = text.measureText("100%")
         val gap = 8f * dp
-        val x0 = paddingLeft.toFloat()
-        val barL = x0 + labelW + gap
-        val barR = width - paddingRight - pctW - gap
+        val colGap = 16f * dp
+        val colW = (width - paddingLeft - paddingRight - colGap * (cols - 1)) / cols
+        val labelW = minOf(labels.maxOf { text.measureText(it) }, colW * (if (cols == 2) 0.5f else 0.38f))
+        val pctW = text.measureText("100%")
         val p = probs
         for (i in labels.indices) {
-            val cy = paddingTop + rowH * i + rowH / 2
+            val col = i / rows
+            val x0 = paddingLeft + col * (colW + colGap)
+            val xEnd = x0 + colW
+            val barL = x0 + labelW + gap
+            val barR = xEnd - pctW - gap
+            val cy = paddingTop + rowH * (i % rows) + rowH / 2
             val isTop = p != null && i == top
             text.typeface = if (isTop) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             text.color = if (isTop) cText else cText2
@@ -85,7 +93,7 @@ class ProbBarsView @JvmOverloads constructor(context: Context, attrs: AttributeS
                     canvas.drawRoundRect(rect, half, half, bar)
                 }
                 text.textAlign = Paint.Align.RIGHT
-                canvas.drawText("${Math.round(p[i] * 100)}%", (width - paddingRight).toFloat(), base, text)
+                canvas.drawText("${Math.round(p[i] * 100)}%", xEnd, base, text)
             }
         }
     }

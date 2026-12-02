@@ -159,24 +159,22 @@ class InferenceScreenTest {
         assertEquals(
             listOf(
                 "multimodal_fe_aug60_moddrop", "dualbranch_fe_aug60_moddrop", "multimodal_fe_aug60_no_drop", "unimodal_vision_fe_aug60", "unimodal_glove_fe_aug60",
-                "multimodal_fe_raw_moddrop", "dualbranch_fe_raw_moddrop", "multimodal_fe_raw_no_drop", "unimodal_vision_fe_raw", "unimodal_glove_fe_raw",
                 "multimodal_raw", "multimodal_augmented_60reps", "unimodal_vision_raw", "unimodal_glove_raw",
             ),
             a.models.map { it.id },
         )
         assertEquals("Fused (robust)", text(a, R.id.modelTitle))        // first in the list by default
-        assertEquals("Camera + glove, keeps working with one · 9 signs", text(a, R.id.modelSubtitle))
-        assertEquals(listOf(true, true, false, false, false).let { it + it } + List(4) { false }, a.models.map { it.robust })
-        for (m in a.models.drop(10)) assertTrue(m.title, m.title.startsWith("Old "))
-        for (m in a.models.take(10)) assertFalse(m.title, m.title.startsWith("Old "))
-        for (m in a.models.drop(5).take(5)) assertTrue(m.title, m.title.endsWith("· no augmentation"))
-        for (m in a.models.take(10)) assertEquals(m.id, listOf("B", "E", "F", "I", "J", "L", "R", "U", "i-love-you"), m.classes)
+        assertEquals("Camera + glove, keeps working with one · 12 signs", text(a, R.id.modelSubtitle))
+        assertEquals(listOf(true, true, false, false, false) + List(4) { false }, a.models.map { it.robust })
+        for (m in a.models.drop(5)) assertTrue(m.title, m.title.startsWith("Old "))
+        for (m in a.models.take(5)) assertFalse(m.title, m.title.startsWith("Old "))
+        for (m in a.models.take(5)) assertEquals(m.id, listOf("B", "E", "F", "I", "J", "L", "R", "Sorry", "Thank-you", "U", "i-love-you", "Ñ"), m.classes)
 
-        // the picker lists all fourteen; choosing one switches the model
+        // the picker lists all nine; choosing one switches the model
         a.findViewById<View>(R.id.modelCard).performClick()
         idle()
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
-        assertEquals(14, dialog.listView.adapter.count)
+        assertEquals(9, dialog.listView.adapter.count)
         dialog.window!!.decorView.let { v ->
             val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             v.draw(Canvas(bmp))
@@ -193,7 +191,7 @@ class InferenceScreenTest {
             assertFalse(robust.findViewById<TextView>(R.id.itemTitle).text.toString().contains("(robust)"))
         }
         assertEquals("Fused", dialog.listView.adapter.getView(0, null, dialog.listView).findViewById<TextView>(R.id.itemTitle).text.toString())
-        assertEquals("Fused · no augmentation", dialog.listView.adapter.getView(5, null, dialog.listView).findViewById<TextView>(R.id.itemTitle).text.toString())
+        assertEquals("Old multimodal (Nov 16)", dialog.listView.adapter.getView(5, null, dialog.listView).findViewById<TextView>(R.id.itemTitle).text.toString())
         dialog.listView.performItemClick(row, 4, 4L)
         idle()
         assertEquals("Glove only", text(a, R.id.modelTitle))
@@ -901,7 +899,9 @@ class InferenceScreenTest {
             val action = a.findViewById<View>(R.id.btnAction)
             val density = a.resources.displayMetrics.density
             assertTrue("$id: picture area only ${stage.height / density} dp tall", stage.height >= 170 * density)
-            assertTrue(a.findViewById<View>(R.id.bars).height >= 7 * 20 * density)
+            // every sign gets a full 20dp row: 7 signs in one column, 12 signs in two columns of 6
+            val n = a.models.first { it.id == id }.classes.size
+            assertTrue("$id: bars cut", a.findViewById<View>(R.id.bars).height >= (if (n > 9) (n + 1) / 2 else n) * 20 * density)
             assertTrue("$id: main button is cut", action.height >= 48 * density)
             // the page is taller than this screen, so it must scroll down to the main button
             assertTrue("$id: nothing to scroll", content.height > scroll.height - scroll.paddingTop - scroll.paddingBottom)

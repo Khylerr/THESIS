@@ -210,7 +210,7 @@ def main():
 
     with open(os.path.join(OUT, "shape.txt"), "w", newline="\n") as f:
         f.write(f"{len(cs)} {T} {C3} {len(cols)} {len(CONDITIONS)} {len(starts)} {n_classes}\n")
-    with open(os.path.join(OUT, "summary.csv"), "w", newline="\n") as f:
+    with open(os.path.join(OUT, "summary.csv"), "w", newline="\n", encoding="utf-8") as f:   # "Ñ" class
         f.writelines(summary)
     print("".join(summary))
 

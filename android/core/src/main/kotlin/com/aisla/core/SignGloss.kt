@@ -18,14 +18,23 @@ object SignGloss {
         "R" to "HAPPY",
         "F" to "GO",
         "L" to "HOME",
+        // 2026-12-02b (12-sign set): a real sign whose words the T5 knows ("THANK YOU" -> "Thank you.")
+        "Thank-you" to "THANK YOU",
     )
 
     /**
      * Classes that deliberately have NO gloss word (2026-12-02): the letters I and J were added
      * only to show that the IMU is needed (J = I's handshape plus a traced movement), they are not
      * vocabulary. The screen shows the letter itself and does not add it to the sentence.
+     * The 12-sign set (2026-12-02b) adds the letter Ñ (enye), treated the same way.
      */
-    val NO_WORD: Set<String> = setOf("I", "J")
+    val NO_WORD: Set<String> = setOf("I", "J", "Ñ")
+
+    /**
+     * Real signs whose word the T5 sentence model does not know (not in T5Activity.VOCAB, 2026-12-02b):
+     * shown by name, not added to the sentence, until the T5 is retrained with the word.
+     */
+    val NOT_IN_T5: Set<String> = setOf("Sorry")
 
     /** Gloss word for a sign model class, or null if the class has no word. */
     fun word(signClass: String): String? = MAP[signClass]
