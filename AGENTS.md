@@ -1,4 +1,4 @@
-# Instructions for AI agents (Codex, Claude, Sol, …)
+# Instructions for AI agents (Codex, Sol, …)
 
 1. **Read `HANDOFF.md` first.** It is the single source of truth: project, repo map, how to run,
    key decisions, status, next steps.

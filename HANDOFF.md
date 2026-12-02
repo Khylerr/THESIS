@@ -1,6 +1,6 @@
 # AISL-A — Project Handoff (read this first)
 
-> **For any AI or person picking this up (Claude, Codex, Sol, teammates):** this file is the
+> **For any AI or person picking this up (Codex or any other AI assistant, Sol, teammates):** this file is the
 > single source of truth for what exists, how to run it, what was decided and why, and what's
 > next. **Update it whenever you make progress** (status, decisions, changelog at the bottom).
 > Keep it short and factual; dates as YYYY-MM-DD.
@@ -202,7 +202,9 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
 - **2026-12-02 Chapter 5 (Methodology) survey + draft (§20):** the team's Ch5 draft was checked
   against proposal v3, Ch3/Ch4 and the repo. Output:
   `D:\College\Thesis\Claude outputs\Chapter5_Methodology_survey_and_initial_draft_2026-12-02.md`
-  (survey + paste-ready intro, Table 5.1, §5.1, §5.2). Not yet applied to the team's docx.
+  (survey + paste-ready intro, Table 5.1, §5.1, §5.2). **Applied the same day as Ch5 Draft v2**
+  (§20.1): `Chapter5_Methodology_v2_2026-12-02_tracked.docx` (Word tracked changes, author
+  field = the AI tool) and `..._clean.docx` in the same folder; the team's original in Downloads is untouched.
 
 ## 6. Next steps (in order)
 
@@ -321,10 +323,13 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
     headline), then the rest; read the stopped unit tester's test files; try the build on a phone
     with the glove and validate the Sensor-check thresholds on real data.
 
-14. **Chapter 5 methodology (2026-12-02, §20).** Team: answer the `[CONFIRM]`/`[DECIDE]` items
-    in `D:\College\Thesis\Claude outputs\Chapter5_Methodology_survey_and_initial_draft_2026-12-02.md`,
-    paste Part B into the Ch5 doc, align 5.3–5.6 with proposal v3, and update Ch3/Ch4 to the
-    ESP32 + phone design. Decide the SO1 filter fix (2.2 µF + DLPF 21 Hz, or reword SO1).
+14. **Chapter 5 methodology (2026-12-02, §20, §20.1).** Draft v2 is applied as a tracked-changes
+    docx: `D:\College\Thesis\Claude outputs\Chapter5_Methodology_v2_2026-12-02_tracked.docx`.
+    Team: review/accept the changes in Word (or paste into the Google Doc), answer the
+    `[CONFIRM]`/`[DECIDE]` items left in the text (list in §20.1), redraw Figures 5.1 and 5.5
+    (images still say 20 reps / 3,000 raw / POCO X6 Pro), fill Appendix [X] (PRO2 test matrix), and
+    update Ch3/Ch4 to the ESP32 + phone design. Decide the SO1 filter fix (2.2 µF + DLPF 21 Hz, or
+    reword SO1).
 
 15. **I and J (2026-12-02, §21).** 9-class models are in the app (APK `AISL-A_app_2026-12-02.apk`,
     not released, not committed). Their validation history says vision-only already separates I
@@ -1457,7 +1462,7 @@ Review" Google Form and signs Form 7A. Adviser on all ethics forms: Melvin K. Ca
   Form 4F still shows the wrong adviser (Dr. Retchell L. Morales), college (RVRCOB), team (N/A)
   and dates (April 2025–Aug 2027), the same errors we asked them to fix in round 2.
 
-### 16.2 What was done on 2026-12-01 (Claude, at JP's request "just access whatever u need. make no mistakes")
+### 16.2 What was done on 2026-12-01 (AI assistant, at JP's request "just access whatever u need. make no mistakes")
 Output folder: `D:\College\Thesis\Documents\2026-291_Ethics_Resubmission_2_Files\` (docx + PDF of each):
 - `FSL_Signer_Consent_{English,Filipino}_version_4_1_December_2026`,
   `Text_and_Speech_Evaluator_Consent_{English,Filipino}_version_4_1_December_2026`:
@@ -1508,7 +1513,7 @@ Output folder: `D:\College\Thesis\Documents\2026-291_Ethics_Resubmission_2_Files
 - Data Gathering Instruments v2 not resubmitted: they contain no compensation terms (checked).
 - Verified: all eight PDFs scanned, no certificate/fee/old-budget wording left; amounts agree.
 
-### 16.3 Decisions made by Claude without asking (JP: confirm or change)
+### 16.3 Decisions made by the AI assistant without asking (JP: confirm or change)
 1. **PHP 500 cash** per participant (the reviewer's own example; 10 × 500 = 5,000, the bottom of
    the round 2 budget range).
 2. **Full token even if the participant stops early or withdraws.** Andrei's round 2 notes
@@ -1525,7 +1530,7 @@ Output folder: `D:\College\Thesis\Documents\2026-291_Ethics_Resubmission_2_Files
   in the consent forms, 6A and letter but 120 min in proposal §1.7.2 (printed p. 37) and in round 2's
   signed 7A. The proposal now says ~90 min (60 recording + 15 fitting/calibration + 15 breaks), the
   team's planning figure from Andrei's notes. (b) The proposal's AI Disclosure (p. 93) and AI
-  Compliance Table (p. 94, "Proposal writing" row) now say Claude helped with the round 3 edits.
+  Compliance Table (p. 94, "Proposal writing" row) now disclose that an AI assistant helped with the round 3 edits.
   Form 7A v3 has a third row explaining both. A positional word diff checked that every new or
   changed word in the proposal is highlighted.
 - The proposal PDF has no editable source. The next proposal revision should start from this v3 PDF
@@ -1593,7 +1598,7 @@ per window (not per take or per signer) the validation set is nearly a copy of t
 Also glove-only = 1.0 although R and U differ only by crossed fingers, which 5 flex sensors
 should hardly see. Needs the split code (test UT-08).
 
-### 17.3 Assessment given to JP (2026-12-01, Claude; proposals)
+### 17.3 Assessment given to JP (2026-12-01, AI assistant; proposals)
 
 1. **Agree: multimodal must not require both inputs.** Today `SignModel.Need.REQUIRED` for both
    in the multimodal `.aislm` headers, and `InferenceActivity` shows no answer when no hand was
@@ -1831,7 +1836,7 @@ needed) in both `MediaPipe/aisl_norm.py` and `android/core/.../Normalizer.kt`:
 
 ## 19. Home screen, Sensor check screen, UI/UX pass by an agent team (2026-12-01)
 
-*(Numbered 19, placed before §10. Built by sub-agents under Claude; JP approved the plan:
+*(Numbered 19, placed before §10. Built by AI sub-agents; JP approved the plan:
 "Polish + home screen" and "App only" = no firmware change.)*
 
 **Request (JP, 2026-12-01):** "add a seperate menu in the app to calibrate each sensor so we know
@@ -1971,14 +1976,63 @@ the app. Output (not in git): `D:\College\Thesis\Claude outputs\Chapter5_Methodo
   need updating to 30 signs, 1,800 trials.
 - Ch5 draft never mentions the adviser's PRO2 test framework; the new §5.1.4 adds it.
 
-**Not done:** nothing was changed in the team's docx files, Ch3/Ch4, `TEST_PLAN.md` or the
+**Not done (survey step):** nothing was changed in the team's docx files, Ch3/Ch4, `TEST_PLAN.md` or the
 firmware. Open `[CONFIRM]` items for the team: phone model, flex sensor length, power source,
 firmware used in September, whether "≤ 15 % degradation" is percentage points or relative,
 whether the master manuscript changed any SO target after proposal v3.
 
+### 20.1 Ch5 Draft v2 applied to the docx (2026-12-02)
+
+JP: "yes apply it to the docx". Outputs in `D:\College\Thesis\Claude outputs\` (not in git):
+- `Chapter5_Methodology_v2_2026-12-02_tracked.docx`: the team's docx with every change as a Word
+  tracked change (author field = the AI tool, 453 revision marks); accept/reject in Word.
+- `Chapter5_Methodology_v2_2026-12-02_clean.docx`: same with all changes accepted.
+- `Chapter5_Methodology_v2_2026-12-02_clean_preview.pdf`: Word export of the clean copy (26 pages;
+  original was 21).
+- Original `D:\Downloads\Chapter 5_ Methodology — ….docx` not modified.
+
+**How it was made:** scripted XML edits (lxml) on the unpacked docx; script and helpers are in the
+session scratchpad (`scripts/apply_ch5.py <unpacked> <out> tracked|clean`, not kept). Checked:
+accepting all changes in the tracked file gives exactly the clean file's text (320 paragraphs), and
+rejecting all gives the original's (219 paragraphs). Rendered both in Word and looked at every page.
+
+**What changed:**
+- Front matter: status line "Draft v2, 2 December 2026"; Tier 1/Tier 2 paragraph (formal SO1
+  tests + filter change now in Tier 2).
+- Table 5.1: GO/SO1–SO5 rows reworded to proposal v3 targets (≥ 85 % real-time, ≤ 350 ms, 1,800
+  trials / 12 reps / 9,000 target, WER ≤ 30 % on ≥ 1,000 pairs, up to 5 evaluators, SO1 50 Hz /
+  ≤ 25 Hz / ≤ 2 % / ≤ 20 ms); SO1 status green → yellow "Prototype Bench-Tested; Filter Fix + Formal
+  Tests Pending"; POCO X6 Pro removed everywhere ("evaluation smartphone [CONFIRM: model]").
+- §5.1 restructured: 5.1.1 Research Design (new), 5.1.2 Development Stages (old text + 6-stage
+  list), 5.1.3 System Overview and Changes from the Proposed Design (new, explains RPi → ESP32 +
+  phone) with new **Table 5.2 Hardware and Software Used**, 5.1.4 Verification and Validation
+  Approach (new, PRO2 test framework, 37 tests, Appendix [X]).
+- §5.2: SO1 targets stated; divider/pull-up wording fixed; 5.2.2 renamed "Embedded BLE Acquisition
+  Firmware"; new 5.2.3 Calibration heading (+ glove_valid sentence); new **5.2.4 Signal Conditioning
+  and Anti-Alias Filtering** (RC maths, 0.1 µF → 2.2 µF, DLPF 44 → 21 Hz, both [DECIDE]); 5.2.5
+  Hardware Verification Protocol with new **Table 5.3 SO1 Glove Tests** (UT-01–05, PT-01, IT-01,
+  EH-01–04); September bench results labelled preliminary; LPF claims removed; 28 Oct BLE pilot
+  paragraph added; enclosure 33.0 mm and Aivon order.
+- §5.3–5.8: 14–28 fps measured, Xiaomi Pad 6 for the GPU/CPU bench, test counts with skipped tests,
+  12 reps / 1,800 / ~54 min, 9,000 target, v3 latency 15–31 ms on Galaxy A56 (v4 not timed),
+  ≥ 1,000 verified pairs, up to five evaluators, old Tables 5.2/5.3 renumbered 5.4/5.5, summary fixed.
+
+**Left in the text for the team ([CONFIRM]/[DECIDE]):** evaluation phone model (and Android version),
+flex sensor length, firmware used for the September bench proofs, "≤ 15 %" as percentage points or
+relative, reasons for the RPi → phone change (Ch4 must match), enclosure render revision (Fig 5.4),
+capacitor value and DLPF setting (circuit owner), Appendix [X] number.
+
+**Not fixable in text:** Figure 5.1 (image) still says "5 Adult Signers x 30 Signs x 20 Reps" and
+"3,000 Raw -> 9,000"; Figure 5.5 (image) labels the phone "POCO X6 Pro". Both need redrawing.
+Pre-existing formatting kept as is: 29 runs use the font Nova Mono (monospace; from the Google Docs
+export), one Cardo and one Andika run, so some paragraphs look typewriter-style.
+
+**Word export note:** an earlier PDF export attempt hung; it was a stuck background export, not the
+document (both files export fine). The Word windows JP had open were not touched.
+
 ## 21. 9-class models with I and J: does vision need the IMU? (2026-12-02)
 
-*(Numbered 21, placed before §10. Done by a Claude session started from JP's main session.
+*(Numbered 21, placed before §10. Done by an AI session started from JP's main session.
 Nothing committed, pushed or released.)*
 
 ### 21.1 Why (JP, 2026-12-02)
@@ -2154,8 +2208,8 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
 - Commit on a branch, not `main`; don't push without asking JP.
 - **Update §5, §6 and the changelog below after any progress.**
 
-- **No AI attribution in git (JP, 2026-12-02: "can u stop putting claude as a contributor? can u
-  also remove it from the repo?").** Never add `Co-Authored-By: Claude/Codex/...` trailers,
+- **No AI attribution in git (JP, 2026-12-02: asked that no AI tool is credited as a
+  contributor and that existing credits are removed).** Never add `Co-Authored-By: <AI tool>` trailers,
   "Generated with ..." lines or any AI credit to commits, PR descriptions, tags or release notes.
   Commit as JP's configured git identity with a plain message.
 
@@ -2235,7 +2289,7 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
   0 parity issues; own pad-by-pad check: 0 problems. Board regenerated, Gerbers and zip
   re-exported and proven geometrically identical to the earlier ones (§13.10). Old KiCad 10
   schematic left untouched. Still nothing ordered or printed.
-- 2026-11-07 — (Claude, logged 2026-11-20) Filled Progress Report No. 7 (meeting 2026-10-28):
+- 2026-11-07 — (AI assistant, logged 2026-11-20) Filled Progress Report No. 7 (meeting 2026-10-28):
   `D:\Downloads\Progress Report (3) - filled.docx` (original `Progress Report (3).docx` untouched).
   Wrote "Data Extraction Mobile Deployment" (3 paragraphs: app pipeline, desktop/phone parity
   incl. 0.01 px, device results 27–28 fps Pad 6 / ~21 fps Nothing, 32–40 ms > 20 ms target,
@@ -2244,7 +2298,7 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
   collection protocol; deliverables: Android app on 3 devices, desktop/mobile parity). NOT
   touched: Petition Updates notes for SO4/SO6 (team must write what the adviser said); the
   report's two app screenshots are from an older build (glove "scanning"). Not rendered/
-  checked in Word by Claude (no LibreOffice here); XML well-formed.
+  checked in Word by the AI assistant (no LibreOffice here); XML well-formed.
 - 2026-11-20 — JP asked to put Andrei's four trained models (`multimodal_raw`,
   `multimodal_augmented_60reps`, `unimodal_vision_raw`, `unimodal_glove_raw`, PyTorch `.pth`)
   into the app with a separate, user-friendly inference window and a model picker, unimodal
@@ -2538,7 +2592,7 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
 - 2026-12-01 — Ethics: Form 6A v3 signed with the 22 Oct annotation signatures (sign_6a.py);
   both zips now hold signed 6A + 7A. Only the Google Form upload remains (§16.4).
 - 2026-12-01 — (testing-requirements session) JP: "paulo handles all of our prototype and testing.
-  can you give him the instructions on what to fill". Wrote the Claude Doc "AISL-A Test Matrix
+  can you give him the instructions on what to fill". Wrote the shared doc "AISL-A Test Matrix
   Fill-in Guide" (https://claude.ai/artifact/Lnt4UpXi3NF5jTsYUGTpWW, private until JP shares it):
   what goes in each blank docx column/table and in what format, the `*` criteria to agree first,
   the filter-cap decision (UT-04), a per-run checklist, the 26 tests runnable now grouped by setup
@@ -2560,7 +2614,7 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
 - 2026-12-01 — JP asked for an Opus session to fill the e-Gizmo online cart (no checkout). Cart read back
   from the site afterwards: the 11 in-stock items of the §13.11 e-Gizmo table at the listed quantities,
   sub-total ₱544.00, shipping not shown yet. MPU-6050 [537] still "For Restocking", not added. The cart is a
-  guest cart in the Claude desktop app's built-in browser; JP checks out himself. Not ordered as of this entry.
+  guest cart in the AI desktop app's built-in browser; JP checks out himself. Not ordered as of this entry.
 - 2026-12-02 — Chapter 5 (Methodology) survey for JP (§20): Ch5 draft checked against proposal v3,
   Ch3/Ch4, firmware and app. Found: Ch3/Ch4 still on the Raspberry Pi design; Ch5 reps/targets
   differ from the ethics protocol (12 reps, 1,800 trials, ≥ 85 %, ≤ 15 %); SO1 low-pass not met by
@@ -2577,11 +2631,23 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
 - 2026-12-02 — Released `app-2026-12-02` (9-class models with I and J, §21). Still not run on a
   phone; §19.2 findings still open; I-vs-J evidence still needs Andrei's dataset.
 - 2026-12-02 — **History of `android-app` rewritten on JP's request** to remove the
-  `Co-Authored-By: Claude ...` trailer from 17 commit messages (messages only: every commit and
+  AI co-author trailer from 17 commit messages (messages only: every commit and
   tag has the same tree as before, checked). Force-pushed; all commit ids after 2026-10-28 changed
   (old tip `3e1b6d4a` -> `cddde34f`); the 8 release tags were moved to the rewritten commits, APKs
-  still attached; the line "Generated with Claude Code" removed from PR #1's description.
+  still attached; the "Generated with ..." line removed from PR #1's description.
   Commit ids quoted earlier in this file are the OLD ids. Old history is kept locally on JP's PC
   as branch `backup/android-app-before-attribution-rewrite` (never push it). **Anyone with an old
   clone of `android-app` must `git fetch` and `git reset --hard origin/android-app` (or re-clone)
   before pushing, or the old commits come back.** New rule in §11: no AI attribution in git.
+- 2026-12-02 — Ch5 Draft v2 applied to the team's docx (§20.1; JP: "yes apply it to the docx"):
+  tracked-changes copy (author field = the AI tool) + clean copy + preview PDF in `D:\College\Thesis\Claude outputs\`.
+  New §5.1.1/5.1.3/5.1.4, §5.2.3/5.2.4, Tables 5.2 (hardware/software) and 5.3 (SO1 tests); Table 5.1
+  and §5.3–5.8 aligned with proposal v3; POCO X6 Pro removed. Accept-all = clean and reject-all =
+  original checked. Figures 5.1 and 5.5 (images) still show old numbers / POCO; `[CONFIRM]`/`[DECIDE]`
+  items left for the team. Original docx in Downloads untouched.
+- 2026-12-02 — On JP's request the AI tool's name was removed from the repo's text files: reworded
+  in `HANDOFF.md` and `AGENTS.md`; the per-tool instruction file in the repo root is no longer
+  tracked (it stays on JP's PC, listed in `.git/info/exclude`, and only says "read `AGENTS.md`").
+  Left on purpose because they must stay accurate: the real folder path of the manuscript drafts
+  next to the repo and one document link. Not changed: the T5 vocabulary files (a vocabulary
+  word of the model) and older commits' file contents.
