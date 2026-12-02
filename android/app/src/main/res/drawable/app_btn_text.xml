@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text-only button: no fill, ripple clipped to a rounded rectangle -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/app_ripple">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFFFF" />
+            <corners android:radius="@dimen/app_radius_m" />
+        </shape>
+    </item>
+</ripple>

@@ -1,0 +1,42 @@
+<resources>
+    <!-- spacing scale -->
+    <dimen name="app_space_xs">4dp</dimen>
+    <dimen name="app_space_s">8dp</dimen>
+    <dimen name="app_space_m">12dp</dimen>
+    <dimen name="app_space_l">16dp</dimen>
+    <dimen name="app_space_xl">24dp</dimen>
+
+    <!-- layout -->
+    <dimen name="app_screen_padding">16dp</dimen>
+    <dimen name="app_card_padding">14dp</dimen>
+    <dimen name="app_chip_padding">10dp</dimen>
+    <dimen name="app_touch_min">48dp</dimen>
+    <dimen name="app_top_bar_height">56dp</dimen>
+    <dimen name="app_button_height">48dp</dimen>
+    <dimen name="app_button_height_large">52dp</dimen>
+    <dimen name="app_button_padding_h">16dp</dimen>
+    <dimen name="app_card_min_height">64dp</dimen>
+    <dimen name="app_segment_height">48dp</dimen>
+    <dimen name="app_segment_padding">3dp</dimen>
+    <dimen name="app_stroke_width">1dp</dimen>
+    <dimen name="app_dot_size">8dp</dimen>
+    <dimen name="app_icon_size">24dp</dimen>
+    <dimen name="app_progress_height">6dp</dimen>
+
+    <!-- corner radii -->
+    <dimen name="app_radius_xs">3dp</dimen>   <!-- thin bars -->
+    <dimen name="app_radius_s">8dp</dimen>    <!-- banners, small tags -->
+    <dimen name="app_radius_m">12dp</dimen>   <!-- buttons, inputs, segment background -->
+    <dimen name="app_radius_segment_item">10dp</dimen>
+    <dimen name="app_radius_l">14dp</dimen>   <!-- cards, chips, stage -->
+    <dimen name="app_radius_pill">20dp</dimen>
+
+    <!-- type scale -->
+    <dimen name="app_text_label">11sp</dimen>      <!-- ALL-CAPS section label -->
+    <dimen name="app_text_caption">12sp</dimen>
+    <dimen name="app_text_body">14sp</dimen>       <!-- body and body-strong -->
+    <dimen name="app_text_button">15sp</dimen>
+    <dimen name="app_text_title">17sp</dimen>
+    <dimen name="app_text_headline">20sp</dimen>
+    <dimen name="app_text_display">28sp</dimen>
+</resources>

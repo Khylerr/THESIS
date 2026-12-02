@@ -1,0 +1,238 @@
+  if (q_length == 1 or kv_length == q_length) and (padding_mask is None or fast_all(padding_mask)):
+FATHER EXCITED SEE YOU       | ref: Father is excited to see you.            | torch: Father is excited to see you.            | int8: Father is excited to see you.
+FATHER EXCITED SEE YOU NOW   | ref: Father is excited to see you right now.  | torch: Father is excited to see you right now.  | int8: Father is excited to see you right now.
+FATHER FEEL EXCITED NOW      | ref: Father feels excited right now.          | torch: Father feels excited right now.          | int8: Father feels excited right now.
+FATHER FEEL HAPPY TODAY      | ref: Father feels happy today.                | torch: Father feels happy today.                | int8: Father feels happy today.
+FATHER FEEL TIRED TODAY      | ref: Father feels tired today.                | torch: Father feels tired today.                | int8: Father feels tired today.
+FATHER GO HOME               | ref: Father is going home.                    | torch: Father is going home.                    | int8: Father is going home.
+FATHER GO HOME BUT SISTER STAY HOME | ref: Father is going home but my sister is staying home. | torch: Father is going home but my sister is staying home. | int8: Father is going home but my sister is staying home.
+FATHER GO HOSPITAL BUT ME EXCITED | ref: Father is going to the hospital but I am excited. | torch: Father is going to the hospital but I am excited. | int8: Father is going to the hospital but I am excited.
+FATHER GO HOSPITAL BUT MOTHER GO SCHOOL | ref: Father is going to the hospital but mother is going to school. | torch: Father is going to the hospital but mother is going to school. | int8: Father is going to the hospital but mother is going to school.
+FATHER GO SCHOOL YESTERDAY   | ref: Father went to school yesterday.         | torch: Father went to school yesterday.         | int8: Father went to school yesterday.
+FATHER GO WORK TODAY         | ref: Father is going to work today.           | torch: Father is going to work today.           | int8: Father is going to work today.
+FATHER HAPPY                 | ref: Father is happy.                         | torch: Father is happy.                         | int8: Father is happy.
+FATHER HAPPY TODAY           | ref: Father is happy today.                   | torch: Father is happy today.                   | int8: Father is happy today.
+FATHER SAD BUT ME EXCITED    | ref: Father is sad but I am excited.          | torch: Father is sad but I am excited.          | int8: Father is sad but I am excited.
+FATHER SAD GO STORE          | ref: Father is sad and going to the store.    | torch: Father is sad and going to the store.    | int8: Father is sad and going to the store.
+FATHER STAY HOME BUT FRIEND EXCITED | ref: Father is staying home but my friend is excited. | torch: Father is staying home but my friend is excited. | int8: Father is staying home but my friend is excited.
+FATHER STAY HOME BUT FRIEND GO HOSPITAL | ref: Father is staying home but my friend is going to the hospital. | torch: Father is staying home but my friend is going to the hospital. | int8: Father is staying home but my friend is going to the hospital.
+FATHER STAY HOME BUT FRIEND SAD | ref: Father is staying home but my friend is sad. | torch: Father is staying home but my friend is sad. | int8: Father is staying home but my friend is sad.
+FATHER STAY HOME TODAY       | ref: Father is staying home today.            | torch: Father is staying home today.            | int8: Father is staying home today.
+FATHER STAY HOSPITAL TODAY   | ref: Father is staying at the hospital today. | torch: Father is staying at the hospital today. | int8: Father is staying at the hospital today.
+FATHER STAY HOSPITAL YESTERDAY | ref: Father stayed at the hospital yesterday. | torch: Father stayed at the hospital yesterday. | int8: Father stayed at the hospital yesterday.
+FATHER TIRED BUT MOTHER SAD  | ref: Father is tired but mother is sad.       | torch: Father is tired but mother is sad.       | int8: Father is tired but mother is sad.
+FATHER TIRED NOW             | ref: Father is tired right now.               | torch: Father is tired right now.               | int8: Father is tired right now.
+FATHER TIRED TOMORROW        | ref: Father will be tired tomorrow.           | torch: Father will be tired tomorrow.           | int8: Father will be tired tomorrow.
+FATHER WANT STAY HOSPITAL    | ref: Father wants to stay at the hospital.    | torch: Father wants to stay at the hospital.    | int8: Father wants to stay at the hospital.
+FRIEND EXCITED               | ref: My friend is excited.                    | torch: My friend is excited.                    | int8: My friend is excited.
+FRIEND FEEL EXCITED          | ref: My friend feels excited.                 | torch: My friend feels excited.                 | int8: My friend feels excited.
+FRIEND FEEL EXCITED NOW      | ref: My friend feels excited right now.       | torch: My friend feels excited right now.       | int8: My friend feels excited right now.
+FRIEND FEEL EXCITED YESTERDAY | ref: My friend felt excited yesterday.        | torch: My friend felt excited yesterday.        | int8: My friend felt excited yesterday.
+FRIEND FEEL HAPPY NOW        | ref: My friend feels happy right now.         | torch: My friend feels happy right now.         | int8: My friend feels happy right now.
+FRIEND GO HOME BUT YOU TIRED | ref: My friend is going home but you are tired. | torch: My friend is going home but you are tired. | int8: My friend is going home but you are tired.
+FRIEND GO HOME TODAY         | ref: My friend is going home today.           | torch: My friend is going home today.           | int8: My friend is going home today.
+FRIEND GO HOSPITAL TOMORROW  | ref: My friend will go to the hospital tomorrow. | torch: My friend will go to the hospital tomorrow. | int8: My friend will go to the hospital tomorrow.
+FRIEND GO HOSPITAL YESTERDAY | ref: My friend went to the hospital yesterday. | torch: My friend went to the hospital yesterday. | int8: My friend went to the hospital yesterday.
+FRIEND GO SCHOOL             | ref: My friend is going to school.            | torch: My friend is going to school.            | int8: My friend is going to school.
+FRIEND GO SCHOOL TODAY       | ref: My friend is going to school today.      | torch: My friend is going to school today.      | int8: My friend is going to school today.
+FRIEND HAPPY GO WORK         | ref: My friend is happy and going to work.    | torch: My friend is happy and going to work.    | int8: My friend is happy and going to work.
+FRIEND SAD GO HOME           | ref: My friend is sad and going home.         | torch: My friend is sad and going home.         | int8: My friend is sad and going home.
+FRIEND STAY HOME NOW         | ref: My friend is staying home now.           | torch: My friend is staying home now.           | int8: My friend is staying home now.
+FRIEND TIRED GO HOME         | ref: My friend is tired and going home.       | torch: My friend is tired and going home.       | int8: My friend is tired and going home.
+FRIEND TIRED GO SCHOOL       | ref: My friend is tired and going to school.  | torch: My friend is tired and going to school.  | int8: My friend is tired and going to school.
+FRIEND TIRED NOW             | ref: My friend is tired right now.            | torch: My friend is tired right now.            | int8: My friend is tired right now.
+FRIEND WANT GO HOME          | ref: My friend wants to go home.              | torch: My friend wants to go home.              | int8: My friend wants to go home.
+FRIEND WANT GO SCHOOL TODAY  | ref: My friend wants to go to school today.   | torch: My friend wants to go to school today.   | int8: My friend wants to go to school today.
+FRIEND WANT GO STORE NOW     | ref: My friend wants to go to the store now.  | torch: My friend wants to go to the store now.  | int8: My friend wants to go to the store now.
+FRIEND WANT GO WORK TODAY    | ref: My friend wants to go to work today.     | torch: My friend wants to go to work today.     | int8: My friend wants to go to work today.
+FRIEND WANT STAY WORK        | ref: My friend wants to stay at work.         | torch: My friend wants to stay at work.         | int8: My friend wants to stay at work.
+GOOD MORNING FRIEND          | ref: Good morning my friend.                  | torch: Good morning my friend.                  | int8: Good morning my friend.
+GOOD MORNING FRIEND HOW YOU  | ref: Good morning my friend, how are you?     | torch: Good morning my friend, how are you?     | int8: Good morning my friend, how are you?
+HELLO FATHER GOOD MORNING    | ref: Hello father, good morning.              | torch: Hello father, good morning.              | int8: Hello father, good morning.
+HELLO MOTHER GOOD MORNING    | ref: Hello mother, good morning.              | torch: Hello mother, good morning.              | int8: Hello mother, good morning.
+HELLO MOTHER HOW YOU         | ref: Hello mother, how are you?               | torch: Hello mother, how are you?               | int8: Hello mother, how are you?
+HOW YOU                      | ref: How are you?                             | torch: How are you?                             | int8: How are you?
+ME EXCITED BUT MOTHER STAY HOME | ref: I am excited but mother is staying home. | torch: I am excited but mother is staying home. | int8: I am excited but mother is staying home.
+ME EXCITED GO HOME           | ref: I am excited and going home.             | torch: I am excited and going home.             | int8: I am excited and going home.
+ME EXCITED SEE YOU           | ref: I am excited to see you.                 | torch: I am excited to see you.                 | int8: I am excited to see you.
+ME EXCITED YESTERDAY         | ref: I was excited yesterday.                 | torch: I was excited yesterday.                 | int8: I was excited yesterday.
+ME FEEL HAPPY                | ref: I feel happy.                            | torch: I feel happy.                            | int8: I feel happy.
+ME FEEL HAPPY NOW            | ref: I feel happy right now.                  | torch: I feel happy right now.                  | int8: I feel happy right now.
+ME FEEL HAPPY TODAY          | ref: I feel happy today.                      | torch: I feel happy today.                      | int8: I feel happy today.
+ME FEEL SAD TODAY            | ref: I feel sad today.                        | torch: I feel sad today.                        | int8: I feel sad today.
+ME FEEL TIRED YESTERDAY      | ref: I felt tired yesterday.                  | torch: I felt tired yesterday.                  | int8: I felt tired yesterday.
+ME GO HOME BUT FRIEND GO SCHOOL | ref: I am going home but my friend is going to school. | torch: I am going home but my friend is going to school. | int8: I am going home but my friend is going to school.
+ME GO HOSPITAL BUT FRIEND GO STORE | ref: I am going to the hospital but my friend is going to the store. | torch: I am going to the hospital but my friend is going to the store. | int8: I am going to the hospital but my friend is going to the store.
+ME GO HOSPITAL TODAY         | ref: I am going to the hospital today.        | torch: I am going to the hospital today.        | int8: I am going to the hospital today.
+ME GO WORK BUT SISTER GO HOSPITAL | ref: I am going to work but my sister is going to the hospital. | torch: I am going to work but my sister is going to the hospital. | int8: I am going to work but my sister is going to the hospital.
+ME GO WORK YESTERDAY         | ref: I went to work yesterday.                | torch: I went to work yesterday.                | int8: I went to work yesterday.
+ME HAPPY BUT FATHER HAPPY    | ref: I am happy but father is happy.          | torch: I am happy but father is happy.          | int8: I am happy but father is happy.
+ME HAPPY YESTERDAY           | ref: I was happy yesterday.                   | torch: I was happy yesterday.                   | int8: I was happy yesterday.
+ME SAD GO WORK               | ref: I am sad and going to work.              | torch: I am sad and going to work.              | int8: I am sad and going to work.
+ME STAY SCHOOL NOW           | ref: I am staying at school now.              | torch: I am staying at school now.              | int8: I am staying at school now.
+ME STAY SCHOOL TODAY         | ref: I am staying at school today.            | torch: I am staying at school today.            | int8: I am staying at school today.
+ME TIRED GO HOSPITAL         | ref: I am tired and going to the hospital.    | torch: I am tired and going to the hospital.    | int8: I am tired and going to the hospital.
+ME WANT GO HOME NOW          | ref: I want to go home now.                   | torch: I want to go home now.                   | int8: I want to go home now.
+ME WANT GO HOME TODAY        | ref: I want to go home today.                 | torch: I want to go home today.                 | int8: I want to go home today.
+ME WANT GO HOSPITAL          | ref: I want to go to the hospital.            | torch: I want to go to the hospital.            | int8: I want to go to the hospital.
+ME WANT GO SCHOOL TODAY      | ref: I want to go to school today.            | torch: I want to go to school today.            | int8: I want to go to school today.
+ME WANT GO STORE NOW         | ref: I want to go to the store now.           | torch: I want to go to the store now.           | int8: I want to go to the store now.
+MOTHER EXCITED BUT FATHER STAY HOME | ref: Mother is excited but father is staying home. | torch: Mother is excited but father is staying home. | int8: Mother is excited but father is staying home.
+MOTHER EXCITED GO HOSPITAL   | ref: Mother is excited and going to the hospital. | torch: Mother is excited and going to the hospital. | int8: Mother is excited and going to the hospital.
+MOTHER EXCITED GO WORK       | ref: Mother is excited and going to work.     | torch: Mother is excited and going to work.     | int8: Mother is excited and going to work.
+MOTHER EXCITED TODAY         | ref: Mother is excited today.                 | torch: Mother is excited today.                 | int8: Mother is excited today.
+MOTHER FEEL EXCITED          | ref: Mother feels excited.                    | torch: Mother feels excited.                    | int8: Mother feels excited.
+MOTHER FEEL TIRED YESTERDAY  | ref: Mother felt tired yesterday.             | torch: Mother felt tired yesterday.             | int8: Mother felt tired yesterday.
+MOTHER GO HOME YESTERDAY     | ref: Mother went home yesterday.              | torch: Mother went home yesterday.              | int8: Mother went home yesterday.
+MOTHER GO SCHOOL             | ref: Mother is going to school.               | torch: Mother is going to school.               | int8: Mother is going to school.
+MOTHER GO STORE              | ref: Mother is going to the store.            | torch: Mother is going to the store.            | int8: Mother is going to the store.
+MOTHER GO WORK               | ref: Mother is going to work.                 | torch: Mother is going to work.                 | int8: Mother is going to work.
+MOTHER GO WORK BUT ME GO HOME | ref: Mother is going to work but I am going home. | torch: Mother is going to work but I am going home. | int8: Mother is going to work but I am going home.
+MOTHER HAPPY GO HOSPITAL     | ref: Mother is happy and going to the hospital. | torch: Mother is happy and going to the hospital. | int8: Mother is happy and going to the hospital.
+MOTHER HAPPY GO WORK         | ref: Mother is happy and going to work.       | torch: Mother is happy and going to work.       | int8: Mother is happy and going to work.
+MOTHER HAPPY SEE YOU NOW     | ref: Mother is happy to see you right now.    | torch: Mother is happy to see you right now.    | int8: Mother is happy to see you right now.
+MOTHER SAD GO HOSPITAL       | ref: Mother is sad and going to the hospital. | torch: Mother is sad and going to the hospital. | int8: Mother is sad and going to the hospital.
+MOTHER STAY HOSPITAL         | ref: Mother is staying at the hospital.       | torch: Mother is staying at the hospital.       | int8: Mother is staying at the hospital.
+MOTHER TIRED GO HOSPITAL     | ref: Mother is tired and going to the hospital. | torch: Mother is tired and going to the hospital. | int8: Mother is tired and going to the hospital.
+MOTHER TIRED TOMORROW        | ref: Mother will be tired tomorrow.           | torch: Mother will be tired tomorrow.           | int8: Mother will be tired tomorrow.
+MOTHER WANT GO HOME TODAY    | ref: Mother wants to go home today.           | torch: Mother wants to go home today.           | int8: Mother wants to go home today.
+MOTHER WANT GO HOSPITAL      | ref: Mother wants to go to the hospital.      | torch: Mother wants to go to the hospital.      | int8: Mother wants to go to the hospital.
+MOTHER WANT GO HOSPITAL YESTERDAY | ref: Mother wanted to go to the hospital yesterday. | torch: Mother wanted to go to the hospital yesterday. | int8: Mother wanted to go to the hospital yesterday.
+MOTHER WANT GO SCHOOL        | ref: Mother wants to go to school.            | torch: Mother wants to go to school.            | int8: Mother wants to go to school.
+MOTHER WANT GO SCHOOL TODAY  | ref: Mother wants to go to school today.      | torch: Mother wants to go to school today.      | int8: Mother wants to go to school today.
+MOTHER WANT GO STORE YESTERDAY | ref: Mother wanted to go to the store yesterday. | torch: Mother wanted to go to the store yesterday. | int8: Mother wanted to go to the store yesterday.
+MOTHER WANT STAY HOSPITAL    | ref: Mother wants to stay at the hospital.    | torch: Mother wants to stay at the hospital.    | int8: Mother wants to stay at the hospital.
+MOTHER WORK TOMORROW         | ref: Mother will work tomorrow.               | torch: Mother will work tomorrow.               | int8: Mother will work tomorrow.
+NOW FATHER GO STORE          | ref: Now father is going to the store.        | torch: Now father is going to the store.        | int8: Now father is going to the store.
+NOW FATHER SAD               | ref: Now father is sad.                       | torch: Now father is sad.                       | int8: Now father is sad.
+NOW FATHER WANT GO HOSPITAL  | ref: Now father wants to go to the hospital.  | torch: Now father wants to go to the hospital.  | int8: Now father wants to go to the hospital.
+NOW FATHER WANT GO SCHOOL    | ref: Now father wants to go to school.        | torch: Now father wants to go to school.        | int8: Now father wants to go to school.
+NOW FRIEND FEEL SAD          | ref: Now my friend feels sad.                 | torch: Now my friend feels sad.                 | int8: Now my friend feels sad.
+NOW FRIEND GO HOSPITAL       | ref: Now my friend is going to the hospital.  | torch: Now my friend is going to the hospital.  | int8: Now my friend is going to the hospital.
+NOW FRIEND HAPPY             | ref: Now my friend is happy.                  | torch: Now my friend is happy.                  | int8: Now my friend is happy.
+NOW FRIEND STAY WORK         | ref: Now my friend is staying at work.        | torch: Now my friend is staying at work.        | int8: Now my friend is staying at work.
+NOW FRIEND WANT GO STORE     | ref: Now my friend wants to go to the store.  | torch: Now my friend wants to go to the store.  | int8: Now my friend wants to go to the store.
+NOW FRIEND WORK              | ref: Now my friend is working.                | torch: Now my friend is working.                | int8: Now my friend is working.
+NOW ME FEEL EXCITED          | ref: Now I feel excited.                      | torch: Now I feel excited.                      | int8: Now I feel excited.
+NOW ME GO STORE              | ref: Now I am going to the store.             | torch: Now I am going to the store.             | int8: Now I am going to the store.
+NOW ME STAY HOME             | ref: Now I am staying home.                   | torch: Now I am staying home.                   | int8: Now I am staying home.
+NOW ME WANT GO HOSPITAL      | ref: Now I want to go to the hospital.        | torch: Now I want to go to the hospital.        | int8: Now I want to go to the hospital.
+NOW ME WORK                  | ref: Now I am working.                        | torch: Now I am working.                        | int8: Now I am working.
+NOW MOTHER GO HOME           | ref: Now mother is going home.                | torch: Now mother is going home.                | int8: Now mother is going home.
+NOW SISTER FEEL SAD          | ref: Now my sister feels sad.                 | torch: Now my sister feels sad.                 | int8: Now my sister feels sad.
+NOW SISTER WANT GO SCHOOL    | ref: Now my sister wants to go to school.     | torch: Now my sister wants to go to school.     | int8: Now my sister wants to go to school.
+NOW SISTER WANT GO STORE     | ref: Now my sister wants to go to the store.  | torch: Now my sister wants to go to the store.  | int8: Now my sister wants to go to the store.
+NOW SISTER WORK              | ref: Now my sister is working.                | torch: Now my sister is working.                | int8: Now my sister is working.
+NOW YOU FEEL EXCITED         | ref: Now you feel excited.                    | torch: Now you feel excited.                    | int8: Now you feel excited.
+NOW YOU FEEL TIRED           | ref: Now you feel tired.                      | torch: Now you feel tired.                      | int8: Now you feel tired.
+NOW YOU GO HOSPITAL          | ref: Now you are going to the hospital.       | torch: Now you are going to the hospital.       | int8: Now you are going to the hospital.
+NOW YOU GO SCHOOL            | ref: Now you are going to school.             | torch: Now you are going to school.             | int8: Now you are going to school.
+NOW YOU WANT GO STORE        | ref: Now you want to go to the store.         | torch: Now you want to go to the store.         | int8: Now you want to go to the store.
+SISTER EXCITED BUT FATHER GO HOME | ref: My sister is excited but father is going home. | torch: My sister is excited but father is going home. | int8: My sister is excited but father is going home.
+SISTER EXCITED BUT FRIEND GO WORK | ref: My sister is excited but my friend is going to work. | torch: My sister is excited but my friend is going to work. | int8: My sister is excited but my friend is going to work.
+SISTER EXCITED BUT FRIEND SAD | ref: My sister is excited but my friend is sad. | torch: My sister is excited but my friend is sad. | int8: My sister is excited but my friend is sad.
+SISTER EXCITED GO SCHOOL     | ref: My sister is excited and going to school. | torch: My sister is excited and going to school. | int8: My sister is excited and going to school.
+SISTER GO SCHOOL TODAY       | ref: My sister is going to school today.      | torch: My sister is going to school today.      | int8: My sister is going to school today.
+SISTER GO STORE              | ref: My sister is going to the store.         | torch: My sister is going to the store.         | int8: My sister is going to the store.
+SISTER GO WORK BUT MOTHER TIRED | ref: My sister is going to work but mother is tired. | torch: My sister is going to work but mother is tired. | int8: My sister is going to work but mother is tired.
+SISTER GO WORK NOW           | ref: My sister is going to work now.          | torch: My sister is going to work now.          | int8: My sister is going to work now.
+SISTER HAPPY SEE YOU TODAY   | ref: My sister is happy to see you today.     | torch: My sister is happy to see you today.     | int8: My sister is happy to see you today.
+SISTER SAD BUT ME GO SCHOOL  | ref: My sister is sad but I am going to school. | torch: My sister is sad but I am going to school. | int8: My sister is sad but I am going to school.
+SISTER SAD BUT ME STAY HOME  | ref: My sister is sad but I am staying home.  | torch: My sister is sad but I am staying home.  | int8: My sister is sad but I am staying home.
+SISTER STAY HOME             | ref: My sister is staying home.               | torch: My sister is staying home.               | int8: My sister is staying home.
+SISTER STAY SCHOOL TODAY     | ref: My sister is staying at school today.    | torch: My sister is staying at school today.    | int8: My sister is staying at school today.
+SISTER STAY WORK NOW         | ref: My sister is staying at work now.        | torch: My sister is staying at work now.        | int8: My sister is staying at work now.
+SISTER TIRED BUT ME GO HOME  | ref: My sister is tired but I am going home.  | torch: My sister is tired but I am going home.  | int8: My sister is tired but I am going home.
+SISTER TIRED GO HOSPITAL     | ref: My sister is tired and going to the hospital. | torch: My sister is tired and going to the hospital. | int8: My sister is tired and going to the hospital.
+SISTER TIRED GO STORE        | ref: My sister is tired and going to the store. | torch: My sister is tired and going to the store. | int8: My sister is tired and going to the store.
+SISTER TIRED NOW             | ref: My sister is tired right now.            | torch: My sister is tired right now.            | int8: My sister is tired right now.
+SISTER WANT GO HOME          | ref: My sister wants to go home.              | torch: My sister wants to go home.              | int8: My sister wants to go home.
+SISTER WANT GO HOME NOW      | ref: My sister wants to go home now.          | torch: My sister wants to go home now.          | int8: My sister wants to go home now.
+SISTER WANT GO HOME TODAY    | ref: My sister wants to go home today.        | torch: My sister wants to go home today.        | int8: My sister wants to go home today.
+SISTER WANT STAY SCHOOL      | ref: My sister wants to stay at school.       | torch: My sister wants to stay at school.       | int8: My sister wants to stay at school.
+SISTER WORK TOMORROW         | ref: My sister will work tomorrow.            | torch: My sister will work tomorrow.            | int8: My sister will work tomorrow.
+THANK YOU SISTER             | ref: Thank you my sister.                     | torch: Thank you my sister.                     | int8: Thank you my sister.
+TODAY FATHER EXCITED         | ref: Today father is excited.                 | torch: Today father is excited.                 | int8: Today father is excited.
+TODAY FATHER FEEL HAPPY      | ref: Today father feels happy.                | torch: Today father feels happy.                | int8: Today father feels happy.
+TODAY FATHER FEEL TIRED      | ref: Today father feels tired.                | torch: Today father feels tired.                | int8: Today father feels tired.
+TODAY FATHER HAPPY SEE YOU   | ref: Today father is happy to see you.        | torch: Today father is happy to see you.        | int8: Today father is happy to see you.
+TODAY FATHER STAY HOSPITAL   | ref: Today father is staying at the hospital. | torch: Today father is staying at the hospital. | int8: Today father is staying at the hospital.
+TODAY FATHER STAY WORK       | ref: Today father is staying at work.         | torch: Today father is staying at work.         | int8: Today father is staying at work.
+TODAY FRIEND WANT GO HOME    | ref: Today my friend wants to go home.        | torch: Today my friend wants to go home.        | int8: Today my friend wants to go home.
+TODAY FRIEND WANT GO HOSPITAL | ref: Today my friend wants to go to the hospital. | torch: Today my friend wants to go to the hospital. | int8: Today my friend wants to go to the hospital.
+TODAY FRIEND WORK            | ref: Today my friend is working.              | torch: Today my friend is working.              | int8: Today my friend is working.
+TODAY ME EXCITED             | ref: Today I am excited.                      | torch: Today I am excited.                      | int8: Today I am excited.
+TODAY ME FEEL GOOD           | ref: Today I feel good.                       | torch: Today I feel good.                       | int8: Today I feel good.
+TODAY ME FEEL SAD            | ref: Today I feel sad.                        | torch: Today I feel sad.                        | int8: Today I feel sad.
+TODAY ME GO HOME             | ref: Today I am going home.                   | torch: Today I am going home.                   | int8: Today I am going home.
+TODAY ME STAY WORK           | ref: Today I am staying at work.              | torch: Today I am staying at work.              | int8: Today I am staying at work.
+TODAY ME WANT GO HOME        | ref: Today I want to go home.                 | torch: Today I want to go home.                 | int8: Today I want to go home.
+TODAY ME WANT GO SCHOOL      | ref: Today I want to go to school.            | torch: Today I want to go to school.            | int8: Today I want to go to school.
+TODAY MOTHER GO WORK         | ref: Today mother is going to work.           | torch: Today mother is going to work.           | int8: Today mother is going to work.
+TODAY MOTHER STAY SCHOOL     | ref: Today mother is staying at school.       | torch: Today mother is staying at school.       | int8: Today mother is staying at school.
+TODAY MOTHER WANT GO HOME    | ref: Today mother wants to go home.           | torch: Today mother wants to go home.           | int8: Today mother wants to go home.
+TODAY MOTHER WANT GO SCHOOL  | ref: Today mother wants to go to school.      | torch: Today mother wants to go to school.      | int8: Today mother wants to go to school.
+TODAY SISTER FEEL GOOD       | ref: Today my sister feels good.              | torch: Today my sister feels good.              | int8: Today my sister feels good.
+TODAY SISTER HAPPY           | ref: Today my sister is happy.                | torch: Today my sister is happy.                | int8: Today my sister is happy.
+TODAY SISTER STAY HOSPITAL   | ref: Today my sister is staying at the hospital. | torch: Today my sister is staying at the hospital. | int8: Today my sister is staying at the hospital.
+TODAY YOU FEEL SAD           | ref: Today you feel sad.                      | torch: Today you feel sad.                      | int8: Today you feel sad.
+TODAY YOU STAY SCHOOL        | ref: Today you are staying at school.         | torch: Today you are staying at school.         | int8: Today you are staying at school.
+TODAY YOU STAY WORK          | ref: Today you are staying at work.           | torch: Today you are staying at work.           | int8: Today you are staying at work.
+TODAY YOU WANT GO HOSPITAL   | ref: Today you want to go to the hospital.    | torch: Today you want to go to the hospital.    | int8: Today you want to go to the hospital.
+TODAY YOU WANT GO SCHOOL     | ref: Today you want to go to school.          | torch: Today you want to go to school.          | int8: Today you want to go to school.
+TOMORROW FRIEND EXCITED      | ref: Tomorrow my friend will be excited.      | torch: Tomorrow my friend will be excited.      | int8: Tomorrow my friend will be excited.
+TOMORROW FRIEND GO SCHOOL    | ref: Tomorrow my friend will go to school.    | torch: Tomorrow my friend will go to school.    | int8: Tomorrow my friend will go to school.
+TOMORROW FRIEND STAY HOME    | ref: Tomorrow my friend will stay home.       | torch: Tomorrow my friend will stay home.       | int8: Tomorrow my friend will stay home.
+TOMORROW ME GO HOSPITAL      | ref: Tomorrow I will go to the hospital.      | torch: Tomorrow I will go to the hospital.      | int8: Tomorrow I will go to the hospital.
+TOMORROW MOTHER GO SCHOOL    | ref: Tomorrow mother will go to school.       | torch: Tomorrow mother will go to school.       | int8: Tomorrow mother will go to school.
+TOMORROW MOTHER GO WORK      | ref: Tomorrow mother will go to work.         | torch: Tomorrow mother will go to work.         | int8: Tomorrow mother will go to work.
+TOMORROW MOTHER SAD          | ref: Tomorrow mother will be sad.             | torch: Tomorrow mother will be sad.             | int8: Tomorrow mother will be sad.
+TOMORROW SISTER GO HOME      | ref: Tomorrow my sister will go home.         | torch: Tomorrow my sister will go home.         | int8: Tomorrow my sister will go home.
+YESTERDAY FATHER FEEL TIRED  | ref: Yesterday father felt tired.             | torch: Yesterday father felt tired.             | int8: Yesterday father felt tired.
+YESTERDAY FATHER HAPPY       | ref: Yesterday father was happy.              | torch: Yesterday father was happy.              | int8: Yesterday father was happy.
+YESTERDAY FATHER SAD         | ref: Yesterday father was sad.                | torch: Yesterday father was sad.                | int8: Yesterday father was sad.
+YESTERDAY FRIEND FEEL HAPPY  | ref: Yesterday my friend felt happy.          | torch: Yesterday my friend felt happy.          | int8: Yesterday my friend felt happy.
+YESTERDAY FRIEND FEEL TIRED  | ref: Yesterday my friend felt tired.          | torch: Yesterday my friend felt tired.          | int8: Yesterday my friend felt tired.
+YESTERDAY FRIEND GO HOME     | ref: Yesterday my friend went home.           | torch: Yesterday my friend went home.           | int8: Yesterday my friend went home.
+YESTERDAY FRIEND STAY HOME   | ref: Yesterday my friend stayed home.         | torch: Yesterday my friend stayed home.         | int8: Yesterday my friend stayed home.
+YESTERDAY FRIEND STAY SCHOOL | ref: Yesterday my friend stayed at school.    | torch: Yesterday my friend stayed at school.    | int8: Yesterday my friend stayed at school.
+YESTERDAY FRIEND WANT GO WORK | ref: Yesterday my friend wanted to go to work. | torch: Yesterday my friend wanted to go to work. | int8: Yesterday my friend wanted to go to work.
+YESTERDAY ME HAPPY           | ref: Yesterday I was happy.                   | torch: Yesterday I was happy.                   | int8: Yesterday I was happy.
+YESTERDAY ME SAD             | ref: Yesterday I was sad.                     | torch: Yesterday I was sad.                     | int8: Yesterday I was sad.
+YESTERDAY MOTHER HAPPY       | ref: Yesterday mother was happy.              | torch: Yesterday mother was happy.              | int8: Yesterday mother was happy.
+YESTERDAY MOTHER STAY HOME   | ref: Yesterday mother stayed home.            | torch: Yesterday mother stayed home.            | int8: Yesterday mother stayed home.
+YESTERDAY MOTHER STAY HOSPITAL | ref: Yesterday mother stayed at the hospital. | torch: Yesterday mother stayed at the hospital. | int8: Yesterday mother stayed at the hospital.
+YESTERDAY MOTHER WANT GO STORE | ref: Yesterday mother wanted to go to the store. | torch: Yesterday mother wanted to go to the store. | int8: Yesterday mother wanted to go to the store.
+YESTERDAY SISTER FEEL HAPPY  | ref: Yesterday my sister felt happy.          | torch: Yesterday my sister felt happy.          | int8: Yesterday my sister felt happy.
+YESTERDAY SISTER FEEL TIRED  | ref: Yesterday my sister felt tired.          | torch: Yesterday my sister felt tired.          | int8: Yesterday my sister felt tired.
+YESTERDAY SISTER TIRED       | ref: Yesterday my sister was tired.           | torch: Yesterday my sister was tired.           | int8: Yesterday my sister was tired.
+YESTERDAY SISTER WANT GO HOME | ref: Yesterday my sister wanted to go home.   | torch: Yesterday my sister wanted to go home.   | int8: Yesterday my sister wanted to go home.
+YESTERDAY SISTER WANT GO HOSPITAL | ref: Yesterday my sister wanted to go to the hospital. | torch: Yesterday my sister wanted to go to the hospital. | int8: Yesterday my sister wanted to go to the hospital.
+YESTERDAY SISTER WANT GO STORE | ref: Yesterday my sister wanted to go to the store. | torch: Yesterday my sister wanted to go to the store. | int8: Yesterday my sister wanted to go to the store.
+YESTERDAY YOU FEEL HAPPY     | ref: Yesterday you felt happy.                | torch: Yesterday you felt happy.                | int8: Yesterday you felt happy.
+YESTERDAY YOU STAY SCHOOL    | ref: Yesterday you stayed at school.          | torch: Yesterday you stayed at school.          | int8: Yesterday you stayed at school.
+YESTERDAY YOU WORK           | ref: Yesterday you worked.                    | torch: Yesterday you worked.                    | int8: Yesterday you worked.
+YOU EXCITED BUT ME TIRED     | ref: You are excited but I am tired.          | torch: You are excited but I am tired.          | int8: You are excited but I am tired.
+YOU EXCITED YESTERDAY        | ref: You were excited yesterday.              | torch: You were excited yesterday.              | int8: You were excited yesterday.
+YOU GO HOME BUT FATHER GO HOME | ref: You are going home but father is going home. | torch: You are going home but father is going home. | int8: You are going home but father is going home.
+YOU GO SCHOOL TODAY          | ref: You are going to school today.           | torch: You are going to school today.           | int8: You are going to school today.
+YOU GO STORE BUT FATHER GO STORE | ref: You are going to the store but father is going to the store. | torch: You are going to the store but father is going to the store. | int8: You are going to the store but father is going to the store.
+YOU GO STORE BUT ME GO STORE | ref: You are going to the store but I am going to the store. | torch: You are going to the store but I am going to the store. | int8: You are going to the store but I am going to the store.
+YOU GO STORE BUT SISTER GO SCHOOL | ref: You are going to the store but my sister is going to school. | torch: You are going to the store but my sister is going to school. | int8: You are going to the store but my sister is going to school.
+YOU GO STORE YESTERDAY       | ref: You went to the store yesterday.         | torch: You went to the store yesterday.         | int8: You went to the store yesterday.
+YOU GO WORK                  | ref: You are going to work.                   | torch: You are going to work.                   | int8: You are going to work.
+YOU GO WORK TODAY            | ref: You are going to work today.             | torch: You are going to work today.             | int8: You are going to work today.
+YOU HAPPY BUT ME GO STORE    | ref: You are happy but I am going to the store. | torch: You are happy but I am going to the store. | int8: You are happy but I am going to the store.
+YOU SAD BUT ME GO WORK       | ref: You are sad but I am going to work.      | torch: You are sad but I am going to work.      | int8: You are sad but I am going to work.
+YOU SAD BUT ME STAY HOME     | ref: You are sad but I am staying home.       | torch: You are sad but I am staying home.       | int8: You are sad but I am staying home.
+YOU SAD TOMORROW             | ref: You will be sad tomorrow.                | torch: You will be sad tomorrow.                | int8: You will be sad tomorrow.
+YOU STAY HOME BUT FATHER GO SCHOOL | ref: You are staying home but father is going to school. | torch: You are staying home but father is going to school. | int8: You are staying home but father is going to school.
+YOU STAY HOME NOW            | ref: You are staying home now.                | torch: You are staying home now.                | int8: You are staying home now.
+YOU STAY HOME TODAY          | ref: You are staying home today.              | torch: You are staying home today.              | int8: You are staying home today.
+YOU STAY WORK YESTERDAY      | ref: You stayed at work yesterday.            | torch: You stayed at work yesterday.            | int8: You stayed at work yesterday.
+YOU TIRED GO SCHOOL          | ref: You are tired and going to school.       | torch: You are tired and going to school.       | int8: You are tired and going to school.
+YOU TIRED NOW                | ref: You are tired right now.                 | torch: You are tired right now.                 | int8: You are tired right now.
+YOU WANT GO HOME TODAY       | ref: You want to go home today.               | torch: You want to go home today.               | int8: You want to go home today.
+YOU WANT GO SCHOOL NOW       | ref: You want to go to school now.            | torch: You want to go to school now.            | int8: You want to go to school now.
+YOU WANT GO STORE YESTERDAY  | ref: You wanted to go to the store yesterday. | torch: You wanted to go to the store yesterday. | int8: You wanted to go to the store yesterday.
+int8 == torch: 236/236   torch == ref: 236/236   int8 == ref: 236/236

@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sensor check: one sensor row. Dot + name + verdict words, one action button, a detail
+     sentence, and (accelerometer / gyroscope only) the three live axis values with their dots.
+     The ids repeat per row: look them up through the row's own root. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="@dimen/app_space_xs"
+    android:paddingBottom="@dimen/app_space_s">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/app_touch_min"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/scDot"
+            style="@style/App.Chip.Dot"
+            android:layout_width="@dimen/app_dot_size"
+            android:layout_height="@dimen/app_dot_size"
+            android:layout_marginEnd="@dimen/app_space_s" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/scTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.App.BodyStrong" />
+
+            <TextView
+                android:id="@+id/scStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.App.Body" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/scAction"
+            style="@style/App.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/app_space_s"
+            android:text="Test" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/scDetail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/app_space_l"
+        android:textAppearance="@style/TextAppearance.App.Caption" />
+
+    <LinearLayout
+        android:id="@+id/scAxes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/app_space_l"
+        android:layout_marginTop="@dimen/app_space_xs"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/scAxisDot0"
+                style="@style/App.Chip.Dot"
+                android:layout_width="@dimen/app_dot_size"
+                android:layout_height="@dimen/app_dot_size"
+                android:layout_marginEnd="@dimen/app_space_xs" />
+
+            <TextView
+                android:id="@+id/scAxis0"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.App.Mono" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/scAxisDot1"
+                style="@style/App.Chip.Dot"
+                android:layout_width="@dimen/app_dot_size"
+                android:layout_height="@dimen/app_dot_size"
+                android:layout_marginEnd="@dimen/app_space_xs" />
+
+            <TextView
+                android:id="@+id/scAxis1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.App.Mono" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/scAxisDot2"
+                style="@style/App.Chip.Dot"
+                android:layout_width="@dimen/app_dot_size"
+                android:layout_height="@dimen/app_dot_size"
+                android:layout_marginEnd="@dimen/app_space_xs" />
+
+            <TextView
+                android:id="@+id/scAxis2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.App.Mono" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

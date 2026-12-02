@@ -1,0 +1,6 @@
+__pycache__/
+.venv-torch/
+# T5 source weights (231 MB safetensors, > GitHub's 100 MB limit); re-extract from the Drive zip
+t5_src/
+# T5 retrained locally by t5_data/train_t5_local.py (231 MB)
+t5_v2_src/

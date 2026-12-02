@@ -1,0 +1,33 @@
+<resources>
+    <!-- Colours come from the app_* palette (values/colors.xml, values-night/colors.xml), so the
+         same theme serves light and dark. Dark/light system-bar icons follow
+         @bool/app_light_system_bars (true in values/, false in values-night/). -->
+    <style name="Base.Theme.AislA" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <!-- window -->
+        <item name="android:windowBackground">@color/app_bg</item>
+        <item name="android:colorBackground">@color/app_bg</item>
+        <item name="android:statusBarColor">@color/app_bg</item>
+        <item name="android:windowLightStatusBar">@bool/app_light_system_bars</item>
+
+        <!-- AppCompat colour roles -->
+        <item name="colorPrimary">@color/app_accent</item>
+        <item name="colorPrimaryDark">@color/app_bg</item>
+        <item name="colorAccent">@color/app_accent</item>
+        <item name="colorControlNormal">@color/app_text_secondary</item>
+        <item name="colorControlActivated">@color/app_accent</item>
+        <item name="colorControlHighlight">@color/app_ripple</item>
+        <item name="colorButtonNormal">@color/app_track</item>
+        <item name="colorError">@color/app_bad</item>
+
+        <!-- text -->
+        <item name="android:textColorPrimary">@color/app_sel_text</item>
+        <item name="android:textColorSecondary">@color/app_sel_text_secondary</item>
+        <item name="android:textColorHint">@color/app_idle</item>
+        <item name="android:textColorLink">@color/app_accent</item>
+        <item name="android:textColorHighlight">@color/app_accent_container</item>
+    </style>
+
+    <!-- API 26: the navigation bar keeps the system default (dark bar, light icons), because
+         dark navigation icons need API 27. values-v27/themes.xml colours it like the screen. -->
+    <style name="Theme.AislA" parent="Base.Theme.AislA" />
+</resources>

@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Take recorder ("Record data"). On a tall phone everything fits and the camera picture takes
+     the spare room; on a short phone the picture keeps its minimum height and the page scrolls.
+     The picture and the main button are at the top, so they are visible without scrolling. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    style="@style/App.Screen"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+<LinearLayout
+    android:id="@+id/recContent"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:descendantFocusability="beforeDescendants"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical">
+
+    <include layout="@layout/app_top_bar" />
+
+    <!-- camera picture: exactly the frames MediaPipe sees, with the landmarks -->
+    <FrameLayout
+        android:id="@+id/stage"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@drawable/app_stage"
+        android:minHeight="280dp">
+
+        <com.aisla.app.OverlayView
+            android:id="@+id/overlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- countdown / REC / review banner (written per frame) -->
+        <TextView
+            android:id="@+id/bigText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:padding="@dimen/app_space_m"
+            android:shadowColor="@color/app_stage_bg"
+            android:shadowRadius="6"
+            android:textColor="@color/app_stage_text"
+            android:textSize="@dimen/app_text_headline"
+            android:textStyle="bold" />
+
+        <!-- calibration instructions (open hand / fist) -->
+        <TextView
+            android:id="@+id/stageNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@color/app_stage_scrim"
+            android:gravity="center"
+            android:padding="@dimen/app_space_l"
+            android:textColor="@color/app_stage_text"
+            android:textSize="@dimen/app_text_headline"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- what is going on: next take, review numbers, warnings, errors -->
+    <TextView
+        android:id="@+id/info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_s"
+        android:minLines="2"
+        android:paddingStart="@dimen/app_space_xs"
+        android:paddingEnd="@dimen/app_space_xs"
+        android:text="Calibrate the glove, check the take settings, then press Start take."
+        android:textAppearance="@style/TextAppearance.App.Body" />
+
+    <!-- the one main action: Start take, or Keep (with Redo) while a take is reviewed -->
+    <Button
+        android:id="@+id/btnStart"
+        style="@style/App.Button.Primary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_s"
+        android:minHeight="@dimen/app_button_height_large"
+        android:text="Start take" />
+
+    <LinearLayout
+        android:id="@+id/reviewRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_s"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/btnRedo"
+            style="@style/App.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:enabled="false"
+            android:minHeight="@dimen/app_button_height_large"
+            android:text="Redo" />
+
+        <Button
+            android:id="@+id/btnKeep"
+            style="@style/App.Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/app_space_s"
+            android:layout_weight="2"
+            android:enabled="false"
+            android:minHeight="@dimen/app_button_height_large"
+            android:text="Keep" />
+    </LinearLayout>
+
+    <!-- status chips: 3 per row -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_m"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <include
+            android:id="@+id/chipCamera"
+            layout="@layout/app_status_chip"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/chipHand"
+            layout="@layout/app_status_chip"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/app_space_s"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/chipSpeed"
+            layout="@layout/app_status_chip"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/app_space_s"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- the Calibration chip is a little wider so its title fits on a 360dp screen -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_s"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <include
+            android:id="@+id/chipGlove"
+            layout="@layout/app_status_chip"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="0.9" />
+
+        <include
+            android:id="@+id/chipCal"
+            layout="@layout/app_status_chip"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/app_space_s"
+            android:layout_weight="1.2" />
+
+        <include
+            android:id="@+id/chipSync"
+            layout="@layout/app_status_chip"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/app_space_s"
+            android:layout_weight="0.9" />
+    </LinearLayout>
+
+    <!-- take settings -->
+    <LinearLayout
+        style="@style/App.Card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_m"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@+id/editSigns"
+            android:text="Signs (comma-separated)"
+            android:textAppearance="@style/TextAppearance.App.Caption" />
+
+        <EditText
+            android:id="@+id/editSigns"
+            style="@style/App.Input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/app_space_xs"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:text="hello,thank-you,home" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/app_space_s"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:labelFor="@+id/editSigner"
+                    android:maxLines="1"
+                    android:text="Signer"
+                    android:textAppearance="@style/TextAppearance.App.Caption" />
+
+                <EditText
+                    android:id="@+id/editSigner"
+                    style="@style/App.Input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/app_space_xs"
+                    android:importantForAutofill="no"
+                    android:inputType="text"
+                    android:text="S01" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/app_space_s"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:labelFor="@+id/editReps"
+                    android:maxLines="1"
+                    android:text="Reps per sign"
+                    android:textAppearance="@style/TextAppearance.App.Caption" />
+
+                <EditText
+                    android:id="@+id/editReps"
+                    style="@style/App.Input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/app_space_xs"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:text="15" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/app_space_s"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:labelFor="@+id/btnHand"
+                    android:maxLines="1"
+                    android:text="Glove hand"
+                    android:textAppearance="@style/TextAppearance.App.Caption" />
+
+                <!-- the text ("Right" / "Left") is read by MainActivity and saved with the take -->
+                <Button
+                    android:id="@+id/btnHand"
+                    style="@style/App.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/app_space_xs"
+                    android:text="Right" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- other actions -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_m"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnCal"
+            style="@style/App.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:paddingStart="@dimen/app_space_s"
+            android:paddingEnd="@dimen/app_space_s"
+            android:text="Calibrate" />
+
+        <Button
+            android:id="@+id/btnLens"
+            style="@style/App.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/app_space_s"
+            android:layout_weight="1"
+            android:paddingStart="@dimen/app_space_s"
+            android:paddingEnd="@dimen/app_space_s"
+            android:text="Flip camera" />
+
+        <Button
+            android:id="@+id/btnGpu"
+            style="@style/App.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/app_space_s"
+            android:layout_weight="1"
+            android:paddingStart="@dimen/app_space_s"
+            android:paddingEnd="@dimen/app_space_s"
+            android:text="GPU test" />
+    </LinearLayout>
+
+    <!-- raw numbers behind the chips; closed by default, not remembered -->
+    <LinearLayout
+        android:id="@+id/detailsCard"
+        style="@style/App.Card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/app_space_m"
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/btnDetails"
+            style="@style/App.Button.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="start|center_vertical"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            android:text="Show details" />
+
+        <TextView
+            android:id="@+id/detailsText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="@dimen/app_space_s"
+            android:saveEnabled="false"
+            android:textAppearance="@style/TextAppearance.App.Mono"
+            android:textSize="@dimen/app_text_label"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>
+</ScrollView>

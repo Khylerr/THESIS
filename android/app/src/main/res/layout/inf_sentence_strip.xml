@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inference screen: signs -> gloss words (SignGloss) -> T5 sentence, shown like captions over
+     the top of the picture area (it takes no height away from the picture). Driven by SentenceStrip.
+     Empty: a small pill; with words: full width with the sentence and ⌫ / Clear.
+     Everything here is drawn over the black stage, so it uses the app_stage_* colours.
+     GloveView is told where this strip ends (InferenceActivity) and draws below it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sentenceCard"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top|start"
+    android:layout_margin="@dimen/app_space_s"
+    android:background="@drawable/app_stage_pill"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/app_space_m"
+    android:paddingEnd="@dimen/app_space_xs">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/sentenceGloss"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:ellipsize="start"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:minHeight="@dimen/app_touch_min"
+            android:paddingEnd="@dimen/app_space_s"
+            android:textAppearance="@style/TextAppearance.App.BodyStrong"
+            android:textColor="@color/app_stage_text" />
+
+        <TextView
+            android:id="@+id/sentenceUndo"
+            android:layout_width="@dimen/app_touch_min"
+            android:layout_height="@dimen/app_touch_min"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="Remove the last word"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="⌫"
+            android:textAppearance="@style/TextAppearance.App.Title"
+            android:textColor="@color/app_stage_text"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/sentenceClear"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/app_touch_min"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="Clear the sentence"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="@dimen/app_touch_min"
+            android:paddingStart="@dimen/app_space_s"
+            android:paddingEnd="@dimen/app_space_s"
+            android:text="Clear"
+            android:textAppearance="@style/TextAppearance.App.Body"
+            android:textColor="@color/app_stage_text"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/sentenceText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:paddingEnd="@dimen/app_space_s"
+        android:shadowColor="@color/app_stage_bg"
+        android:shadowRadius="4"
+        android:textAppearance="@style/TextAppearance.App.Headline"
+        android:textColor="@color/app_stage_text"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/sentenceNote"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="3"
+        android:paddingEnd="@dimen/app_space_s"
+        android:paddingBottom="@dimen/app_space_s"
+        android:textAppearance="@style/TextAppearance.App.Caption"
+        android:textColor="@color/app_stage_text_secondary"
+        android:visibility="gone" />
+</LinearLayout>

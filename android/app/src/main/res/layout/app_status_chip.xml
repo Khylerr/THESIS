@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status chip: coloured dot + title on the first line, status text below (wraps to 2 lines).
+     Use, three side by side in a horizontal LinearLayout (android:baselineAligned="false"):
+         <include
+             android:id="@+id/chipGlove"
+             layout="@layout/app_status_chip"
+             android:layout_width="0dp"
+             android:layout_height="match_parent"
+             android:layout_weight="1"
+             android:layout_marginStart="@dimen/app_space_s" />
+     (an <include> that overrides layout_* must give BOTH layout_width and layout_height).
+     The ids inside repeat per chip, so look them up through the chip's own root:
+         val chip = findViewById<View>(R.id.chipGlove)
+         chip.findViewById<View>(R.id.chipDot).backgroundTintList =
+             ColorStateList.valueOf(ContextCompat.getColor(this, R.color.app_ok))
+         chip.findViewById<TextView>(R.id.chipTitle).text = "Glove"
+         chip.findViewById<TextView>(R.id.chipStatus).text = "connected · 50 Hz"
+     To make a chip tappable: chip.setBackgroundResource(R.drawable.app_card_click). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/App.Chip"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/chipDot"
+            style="@style/App.Chip.Dot"
+            android:layout_marginEnd="6dp" />
+
+        <TextView
+            android:id="@+id/chipTitle"
+            style="@style/App.Chip.Title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/chipStatus"
+        style="@style/App.Chip.Status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp" />
+</LinearLayout>

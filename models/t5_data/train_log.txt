@@ -1,0 +1,25 @@
+
+== CURRENT model (notebook best_model, with prefix)
+   test (236 new combinations)    exact  63/236 ( 26.7 %)   WER 0.325
+      FATHER EXCITED SEE YOU NOW             ref: Father is excited to see you right now.       got: Father is excited and seeing you now.
+      FATHER FEEL EXCITED NOW                ref: Father feels excited right now.               got: Father is excited right now.
+      FATHER FEEL HAPPY TODAY                ref: Father feels happy today.                     got: Father is happy today.
+      FATHER FEEL TIRED TODAY                ref: Father feels tired today.                     got: Father is tired today.
+      FATHER GO HOSPITAL BUT ME EXCITED      ref: Father is going to the hospital but I am excited. got: Father is going to the hospital but I feel like.
+      FATHER GO HOSPITAL BUT MOTHER GO SCHOOL ref: Father is going to the hospital but mother is going to school. got: Father is going to the hospital, but I will go to school.
+      FATHER GO SCHOOL YESTERDAY             ref: Father went to school yesterday.              got: Father is going to school yesterday.
+      FATHER SAD BUT ME EXCITED              ref: Father is sad but I am excited.               got: Father is sad but I excited.
+   notebook held-out 5            exact   3/5   ( 60.0 %)   WER 0.192
+      GOOD MORNING FRIEND                    ref: Good morning my friend.                       got: Good morning.
+      HELLO MOTHER HOW YOU                   ref: Hello mother, how are you?                    got: Hello my friend, how are you?
+   original 20                    exact  20/20  (100.0 %)   WER 0.000
+
+epoch  1  loss 0.5199  val exact 157/157  val WER 0.0000  (100 s)  <- best
+epoch  2  loss 0.0172  val exact 157/157  val WER 0.0000  (201 s)
+epoch  3  loss 0.0090  val exact 157/157  val WER 0.0000  (303 s)
+
+== NEW model (t5-small trained on 1179 pairs, best epoch by val WER)
+   test (236 new combinations)    exact 236/236 (100.0 %)   WER 0.000
+   notebook held-out 5            exact   5/5   (100.0 %)   WER 0.000
+   original 20                    exact  20/20  (100.0 %)   WER 0.000
+saved to D:\College\Thesis\THESIS\models\t5_v2_src
