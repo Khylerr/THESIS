@@ -65,6 +65,7 @@ class SentenceStrip(private val activity: Activity, private val root: View) : Au
     fun onSign(signClass: String, sure: Boolean) {
         val w = SignGloss.word(signClass)
         when {
+            w == null && signClass in SignGloss.NO_WORD -> note("$signClass is a letter for the camera/glove test: not added to the sentence.")
             w == null -> note("$signClass has no word yet.")
             !sure -> note("Not added: the model was not sure about $signClass. Try the sign again.")
             else -> {

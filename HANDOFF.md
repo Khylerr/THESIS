@@ -5,7 +5,7 @@
 > next. **Update it whenever you make progress** (status, decisions, changelog at the bottom).
 > Keep it short and factual; dates as YYYY-MM-DD.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 ---
 
@@ -187,11 +187,22 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
 - **2026-11-06 CV review:** Verified JP's role as AISL-A thesis team lead and summarized the
   recorder prototype and pilot synchronization results in his one-page Computer Engineering OJT CV.
 
+- **2026-12-02 I/J models (§21):** ten 9-class FE checkpoints (B E F I J L R U i-love-you,
+  `aug60` + `raw` variants) exported and in the app; 7-class FE set dropped from the app list.
+  Tests 115/119 pass, APK `D:\College\Thesis\AISL-A_app_2026-12-02.apk` (not on a phone, not
+  released). Vision-only is 99 % on held-out windows: I vs J is NOT shown to need the IMU yet;
+  the dataset is needed for per-class proof.
+
 - **2026-12-01 ethics round 3 (§16):** URERB asked only for compensation changes (minor
   modifications). Revised consent forms v4, recruitment letter v3, Form 6A v3, proposal v3 and a new
   Form 7A v3 are in `Documents/2026-291_Ethics_Resubmission_2_Files/`. Form 7A is now signed
   (Andrei + Dr. Cabatuan, received 2026-12-01 13:25) and Form 6A is signed (October signatures
   placed on the v3 page 6); both are in both zips. Only the upload is pending.
+
+- **2026-12-02 Chapter 5 (Methodology) survey + draft (§20):** the team's Ch5 draft was checked
+  against proposal v3, Ch3/Ch4 and the repo. Output:
+  `D:\College\Thesis\Claude outputs\Chapter5_Methodology_survey_and_initial_draft_2026-12-02.md`
+  (survey + paste-ready intro, Table 5.1, §5.1, §5.2). Not yet applied to the team's docx.
 
 ## 6. Next steps (in order)
 
@@ -309,6 +320,17 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
     with open findings. Next: fix §19.2 items 1, 2, 5, 6 first (data honesty + misleading
     headline), then the rest; read the stopped unit tester's test files; try the build on a phone
     with the glove and validate the Sensor-check thresholds on real data.
+
+14. **Chapter 5 methodology (2026-12-02, §20).** Team: answer the `[CONFIRM]`/`[DECIDE]` items
+    in `D:\College\Thesis\Claude outputs\Chapter5_Methodology_survey_and_initial_draft_2026-12-02.md`,
+    paste Part B into the Ch5 doc, align 5.3–5.6 with proposal v3, and update Ch3/Ch4 to the
+    ESP32 + phone design. Decide the SO1 filter fix (2.2 µF + DLPF 21 Hz, or reword SO1).
+
+15. **I and J (2026-12-02, §21).** 9-class models are in the app (APK `AISL-A_app_2026-12-02.apk`,
+    not released, not committed). Their validation history says vision-only already separates I
+    from J on clean takes (99 %), so "vision fails, fused fixes it" is NOT supported yet.
+    Next: (a) JP gets the dataset from Andrei and runs `models/eval_conditions.py` (§21.4);
+    (b) JP films the §21.5 checklist; (c) JP decides on releasing and on keeping both variants.
 
 ## 7. Known issues / caveats
 
@@ -1912,6 +1934,203 @@ them yet; short sample; negative reply time; infinite rate):
 15. The 11 ignored tests each state a question for the team (thresholds, pinned vs clipping,
     frozen IMU, MPU status vs flags).
 
+## 20. Thesis manuscript: Chapter 5 methodology survey (2026-12-02)
+
+JP: "do a quick survey of our thesis to help us draft the initial sections of our methodology",
+with three attachments from `D:\Downloads\`: `Chapter 5_ Methodology — Wearable-Vision Fusion
+System for Real-Time FSL Sign Recognition.docx` (team's full Ch5 draft, "Submission Draft"),
+`Glove Documentation.docx` (17 Sep 2026, materials, calibration, bench proofs, BOM ₱1,369) and
+`Group2_Chapter3&4.docx` (Ch3 theory, Ch4 design). Also read: proposal v3 PDF (§1.4 objectives,
+§1.6 scope, the newest official SOs), `tests/TEST_PLAN.md`, the BLE firmware, and spot checks of
+the app. Output (not in git): `D:\College\Thesis\Claude outputs\Chapter5_Methodology_survey_and_initial_draft_2026-12-02.md`.
+
+**Findings (all checked against files on 2026-12-02):**
+- **Ch3/Ch4 still describe the Raspberry Pi 5 + 2× ADS1115 + TorchScript/TFLite design** with a
+  68-feature vector, 30-frame windows, random 80-20 split, 50–150 words, regression metrics
+  (MSE/R²) and a Keras `model.fit` listing labelled PyTorch. All of that conflicts with the built
+  system (ESP32 BLE glove + Android phone + `.aislm` Kotlin engine, spec v3/v4, 30 signs).
+- **Ch5 draft vs proposal v3 (ethics-approved protocol):** draft has 20 reps/sign (3,000 raw, ×3)
+  vs proposal **12 reps → 1,800 raw → 9,000 target**; draft SO4 ≥ 90 % offline / ≥ 80 % real-time /
+  ≤ 20 pp vs proposal **≥ 85 % real-time, ≤ 15 % degradation**; draft "external adult signers"
+  vs proposal "five certified, fluent FSL signers"; T5 "1,000 verified pairs" and "1–5 evaluators
+  (target 5, minimum 1)" in the proposal. 600 takes × ~9 s ≈ 90 min would not fit the 60 min
+  recording block; 360 × ~9 s ≈ 54 min does.
+- **SO1 low-pass ≤ 25 Hz is NOT met by the deployed glove:** no EMA/smoothing in
+  `hand_sign_glove_ble.ino`, `android/` or `aisl_norm.py` (grep, 2026-12-02); the Ch5 draft's
+  EMA α = 0.25 / 2.29 Hz is from a separate test sketch. Firmware DLPF is `MPU6050_BAND_44_HZ`
+  (line 139; draft says 21 Hz). Flex RC is 159–318 Hz (§15.2). Draft text written for 2.2 µF caps
+  + `MPU6050_BAND_21_HZ` (both marked `[DECIDE]`). A digital filter after the ADC cannot act as an
+  anti-alias filter.
+- Ch5 draft names a **POCO X6 Pro** (Dimensity 8300-Ultra); no such phone appears anywhere in this
+  file. GPU-vs-CPU bench was on the Xiaomi Pad 6. Asked JP to confirm the evaluation phone.
+- Enclosure V3 is 74 × 58.9 × **33.0 mm** since §13.14 (draft: 29.4). Test counts 115/119 in the
+  draft are right but 11 core + 1 app tests are ignored.
+- Glove Documentation's bench proofs (17 Sep) probably used the old Bluetooth Classic firmware;
+  re-run UT-03/UT-05/PT-01 on the BLE firmware. Unknown: which firmware was used.
+- `tests/TEST_PLAN.md` uses the June manuscript (50 signs, 15,000 samples): ST-01/ST-03/GO test
+  need updating to 30 signs, 1,800 trials.
+- Ch5 draft never mentions the adviser's PRO2 test framework; the new §5.1.4 adds it.
+
+**Not done:** nothing was changed in the team's docx files, Ch3/Ch4, `TEST_PLAN.md` or the
+firmware. Open `[CONFIRM]` items for the team: phone model, flex sensor length, power source,
+firmware used in September, whether "≤ 15 % degradation" is percentage points or relative,
+whether the master manuscript changed any SO target after proposal v3.
+
+## 21. 9-class models with I and J: does vision need the IMU? (2026-12-02)
+
+*(Numbered 21, placed before §10. Done by a Claude session started from JP's main session.
+Nothing committed, pushed or released.)*
+
+### 21.1 Why (JP, 2026-12-02)
+The adviser wants "a sign that doesnt work with computer vision only, that is fixed with
+multimodal" (§17.1). JP: **"we're adding i and j so we can show that we need the imu. i is SO9,
+j is SO8."** I and J have the same handshape (pinky up); J adds a traced movement. Camera
+features are wrist-centred and palm-scaled, so the hand's travel only reaches the model through
+`g_px`, `g_py` (and through the hand *turning*, which changes the landmark coordinates because
+they are not rotation-normalised); the IMU measures the movement directly.
+
+### 21.2 What the zip contained
+`D:\Downloads\THESIS_MODELS_FE-20261202T041959Z-1-001.zip` (Andrei's Drive folder
+`THESIS_MODELS_FE`, 1,737,658 bytes), extracted to an empty scratch folder, every file read with
+`models/pth_reader_np.py` (no torch, no pickle code). **15 files, not 5:**
+- The five 7-class files of 2026-11-30 (`multimodal_fe_moddrop`, `dualbranch_fe_moddrop`,
+  `multimodal_fe_no_drop`, `unimodal_vision_fe`, `unimodal_glove_fe`): **byte-identical** to
+  `models/checkpoints/fe_2026-11-30/` (sha256 checked). Not copied again.
+- **Ten new 9-class files dated 2026-12-01 00:28**, two training variants of the same five models:
+  `*_aug60*` (`aug_factor` 4, 60 epochs) and `*_raw*` (`aug_factor` 0 = no augmentation, 100
+  epochs): `multimodal_fe_{aug60,raw}_moddrop`, `dualbranch_fe_{aug60,raw}_moddrop`,
+  `multimodal_fe_{aug60,raw}_no_drop`, `unimodal_vision_fe_{aug60,raw}`,
+  `unimodal_glove_fe_{aug60,raw}`. Copied to **`models/checkpoints/fe_2026-12-02/`** (old folder kept).
+- Same in all ten: `in_channels` 102, `feature_cols` **identical to `models/fe_v4.py`** (so
+  `FeatureV4.kt` needs no change), `window_size` 60, `stride` 5, `conv_padding` 0, `pooling`
+  last_step, `spec_version` 4, same vision/glove groups (0-62 / 63-101). New key `aug_factor`.
+  Scaler: identical in all ten, but **refitted** (differs from the 7-class one: new data).
+  Weights: 27,691 (single conv) / 36,146 (dual branch) = old + 2 more output rows.
+- **`class_to_idx` = `{B 0, E 1, F 2, I 3, J 4, L 5, R 6, U 7, i-love-you 8}`.** The class
+  strings are already **`I` and `J`**, not "SO9"/"SO8", so **nothing had to be renamed**; JP's
+  names are recorded in each 9-class `.aislm` header as `class_note=I = JP's SO9, J = JP's SO8; ...`.
+  (In the notebook the class is the 2nd `_` token of the take file name, so the takes are named
+  `<signer>_I_rep..` / `<signer>_J_rep..`; what "SO9/SO8" refers to is not known to this session.)
+- Validation history (val set = 286 windows = 22 held-out takes x 13 windows; every val_acc
+  value is k/286):
+
+| Model | epochs | val acc last | best | wrong val windows at the end | epochs with any error |
+|---|---|---|---|---|---|
+| multimodal_fe_aug60_moddrop | 60 | 1.0 | 1.0 | 0 | 1/60 |
+| dualbranch_fe_aug60_moddrop | 60 | 1.0 | 1.0 | 0 | 1/60 |
+| multimodal_fe_aug60_no_drop | 60 | 1.0 | 1.0 | 0 | 1/60 |
+| **unimodal_vision_fe_aug60** | 60 | **0.993** | 1.0 | **2** | **56/60** |
+| unimodal_glove_fe_aug60 | 60 | 1.0 | 1.0 | 0 | 2/60 |
+| multimodal_fe_raw_moddrop | 100 | 1.0 | 1.0 | 0 | 12/100 |
+| dualbranch_fe_raw_moddrop | 100 | 1.0 | 1.0 | 0 | 3/100 |
+| multimodal_fe_raw_no_drop | 100 | 1.0 | 1.0 | 0 | 33/100 |
+| **unimodal_vision_fe_raw** | 100 | **0.990** | 0.993 | **3** | **100/100** |
+| unimodal_glove_fe_raw | 100 | 1.0 | 1.0 | 0 | 42/100 |
+
+### 21.3 What was changed (all uncommitted)
+- `models/export_models.py`: `FE_CKPT_DIR` -> `fe_2026-12-02`; `FE_MODELS` = `_fe_set("aug60", 1, ...)`
+  (order 1-5, same titles as before: "Fused (robust)", "Fused, dual branch (robust)", "Fused (no
+  dropout training)", "Vision only", "Glove only") + `_fe_set("raw", 6, " · no augmentation")`
+  (order 6-10). Notes add "Training data augmented x4, 60 epochs" / "No training augmentation,
+  100 epochs". New header keys `val_acc_best`, `aug_factor`, `class_note`. **The 7-class FE set
+  is no longer exported**: its five `.aislm` were deleted from `shared/models/` (checkpoints kept;
+  older releases still have them). The four old v3 models (order 11-14) re-export byte-identical.
+  App list = 14 models.
+- `shared/models/`: 10 new `.aislm`. `shared/golden/sign_model_v4/` regenerated with
+  `models/make_model_golden_v4.py` (torch 2.15.0+cpu; reused the 2026-12-01 throwaway venv
+  `...\e3841989-...\scratchpad\tvenv`): shape `4 120 79 102 3 13 9`, ten `*_logits.f32`, old five
+  deleted. The script needed no change (class count comes from the checkpoint).
+- **Changed behaviour on empty input (from `summary.csv`, important for filming):** an all-zero
+  input now makes **vision-only answer J** (aug60 67 %, raw 91 %) and **glove-only answer R**
+  (99.98 % / 92 %); the no-dropout fused model with the camera zeroed also says **R**. (In the
+  7-class set all of them said i-love-you.) `SignDecision` still refuses when no sensor delivered
+  anything, but a *required* sensor counts as present with one valid step and missing steps are
+  zeros, so **a take where the hand is visible only part of the time drifts toward J in
+  vision-only**. Always read the "Hand in X % of the 4 s" line.
+- Kotlin: `SignGloss.NO_WORD = {I, J}` (no gloss word: test letters, not vocabulary; the sentence
+  strip says "I is a letter for the camera/glove test: not added to the sentence").
+  `ProbBarsView`: rows 17 dp instead of 20 dp when a model has more than 7 classes (9 rows =
+  153 dp); with 20 dp the camera picture fell below the 250 dp the layout test demands on a
+  411x891 phone. Model picker: "(robust)" is now removed anywhere in a title (the
+  no-augmentation titles had it in the middle). `InferenceActivity.CMP_*` = the three `aug60`
+  models. Tests changed: `SignModelV4Test` (all 10 models, 9 classes, orders 1-10),
+  `InferenceScreenTest` (14 models, 9 signs, picker row 5 = "Fused · no augmentation"),
+  `NavigationTest`, `AppUiRulesTest`, `SharedStateTest` (ids only), `SentenceStripTest` (I/J must
+  have no word).
+- **Tests: `:core:test` 115 (11 ignored, as before), `:app:testDebugUnitTest` 119 (1 ignored),
+  all pass.** Kotlin vs PyTorch, 10 models x 156 windows: largest logit difference 8.1e-6.
+- Screenshots looked at (`android/app/build/inference_screens/`): `00_model_picker.png` (14
+  entries, Robust tags), `09_small_phone_multimodal_fe_aug60_moddrop_scrolled.png` (9 bars fit on
+  360x640 incl. "i-love-you"), `ut_inference_compare_result_small.png` (three Compare rows, big
+  letter per row). Compare needed no other change: each row shows its own top sign, so an
+  I-vs-J disagreement between rows is readable.
+- **APK: `D:\College\Thesis\AISL-A_app_2026-12-02.apk`** (debug, 162,099,438 bytes, sha256
+  `1b286c2840e3c902...`), contains exactly the 14 models. **Not installed on a phone.**
+- New `models/eval_conditions.py` (21.4). `models/README.md` updated.
+
+### 21.4 The actual question: do these models show that vision alone cannot tell I from J?
+**Dataset: NOT available.** Searched `D:\Downloads`, `D:\College\Thesis` and the user folders
+(depth 6) for `data_norm`, `THESIS_TEST*`, `*_I_rep*`, `*_J_rep*`, SO8/SO9: only
+`MediaPipe/data_norm/S01` (hello/home/thank-you pilot takes, no I/J). JP's Google Drive (connector):
+only the `THESIS_MODELS_FE` folder and Andrei's new "Chapter 5: Methodology" doc (no I/J results
+in it) are shared with JP; `THESIS_TEST.zip` is not.
+
+**Verdict: "vision-only fails on I vs J, fused succeeds" is CONTRADICTED by the training history
+as far as it goes, and UNTESTED per class.**
+- Vision-only scores 99.3 % (aug60) / 99.0 % (raw) on the 286 held-out windows, which include the
+  held-out I and J takes (stratified split: ~2-3 takes each, about 50-80 I/J windows). Even if all
+  2-3 wrong windows were I/J windows, vision-only still gets well over 90 % of them right, and per
+  take (13 windows averaged, as the app does) very likely 100 %. **On clean takes like the
+  training ones, vision separates I from J.** The Compare video will most likely show three
+  agreeing rows for a clean I and a clean J.
+- Weak support for the idea: vision-only is the only model that never trains to 0 errors
+  (errors in 56/60 and 100/100 epochs), while the 7-class vision model reached 100 % in epoch 3.
+  Adding I/J made vision a little harder, nothing more. Which classes the errors are in cannot be
+  read from a checkpoint.
+- Why vision can do it (hypothesis, testable with the data): J's stroke moves the wrist in the
+  picture (`g_px`, `g_py` over time) and turns the hand (landmarks are not rotation-normalised),
+  and the BiLSTM sees 2 s of it. `eval_conditions.py` tests exactly this with the diagnostics
+  `no_position` (g_px/g_py removed) and `frozen_window` (one still pose per window, no timing).
+- **NOT evidence:** the golden cases (one i-love-you take + synthetic variants).
+
+**To answer it properly, JP needs from Andrei:** (1) the `data_norm` folder / `THESIS_TEST.zip`
+used for these ten checkpoints (with the I and J takes); (2) confirmation that the notebook was
+`PRO2_THESIS_GloveFE_ModalityDropout_v2.ipynb` with only `AUG_FACTOR` / epochs changed for aug60
+/ raw; (3) ideally the notebook's Cell 12 confusion matrices. Then (torch venv +
+`pip install scikit-learn`): `<python> models/eval_conditions.py <data_norm folder>` ->
+`models/eval_out/report.md` (I->I, I->J, J->J, J->I per model x condition) + full confusion CSVs.
+It recreates the notebook's split and **checks it by refitting the scaler** (must equal the
+checkpoint's, else it warns that "held-out" takes may be training takes). Smoke-tested on fake
+data only (45 copies of one take): runs, and the split check correctly said "DIFFERS".
+
+### 21.5 Filming checklist for I vs J (proposal; nothing tried on a phone)
+1. Install `AISL-A_app_2026-12-02.apk`, connect + calibrate the glove, Test a model -> **Compare**
+   (vision = `unimodal_vision_fe_aug60`, glove = `unimodal_glove_fe_aug60`, fused =
+   `multimodal_fe_aug60_moddrop`).
+2. Clean I, then clean J, hand fully in view, good light. **Expect all three rows to agree**
+   (21.4). Film it anyway (honest baseline). If vision-only calls a clean J "I", that is the shot
+   the adviser wants: repeat 5x to show it is not a fluke.
+3. Make the camera's job hard the way a real user would, same J stroke: (a) dim light /
+   backlight, (b) J traced partly out of frame or at the frame edge, (c) a fast J (motion blur;
+   the recording phone ran ~14 fps in the sample take). Glove-only and fused should stay right;
+   vision-only may go wrong. **Check "Hand in X %" every time**: below ~90 % a vision "J" may just
+   mean "no hand data" (21.3), so **an I that vision calls J under bad camera conditions is a
+   weaker shot than a J that vision calls I**; prefer the latter.
+4. The §17.7 Block camera / Block glove shots still work. Do not use R when blocking the glove
+   (R = the glove model's answer to no glove data) and do not use J when blocking the camera.
+5. If 2-3 show no vision failure: say so to the adviser and show the offline table from
+   `eval_conditions.py` instead (`vision_zeroed` / `no_position` / `frozen_window` rows), or
+   retrain vision-only without `g_px`, `g_py`. That is a table, not a video.
+
+### 21.6 Open questions
+- Released 2026-12-02 (JP: "Yes, release it"): committed and pushed to `android-app`,
+  pre-release `app-2026-12-02`, https://github.com/Khylerr/THESIS/releases/tag/app-2026-12-02 ,
+  asset `AISL-A_app_2026-12-02.apk` (162,099,438 bytes).
+- JP: keep both training variants in the app (14 models in the picker) or only `aug60`?
+- JP: what are "SO9"/"SO8" (file names? sign IDs?). The models say `I`/`J`.
+- Andrei: dataset + which notebook settings produced `aug60` / `raw` (21.4).
+- Still open: §19.2 findings (not touched here), no "no sign" class.
+
 ## 10. Progress report notes (Report No. 5, Part C — sync method)
 
 Written earlier; still accurate in substance: (1) timestamp on arrival / single host clock,
@@ -2333,3 +2552,22 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
   `D:\College\Thesis\AISL-A_app_2026-12-01c.apk` built. Released on JP's request ("can u put it on github") as pre-release
   `app-2026-12-01c`, https://github.com/Khylerr/THESIS/releases/tag/app-2026-12-01c . The open
   findings of §19.2 are still NOT fixed in it.
+- 2026-12-01 — JP asked for an Opus session to fill the e-Gizmo online cart (no checkout). Cart read back
+  from the site afterwards: the 11 in-stock items of the §13.11 e-Gizmo table at the listed quantities,
+  sub-total ₱544.00, shipping not shown yet. MPU-6050 [537] still "For Restocking", not added. The cart is a
+  guest cart in the Claude desktop app's built-in browser; JP checks out himself. Not ordered as of this entry.
+- 2026-12-02 — Chapter 5 (Methodology) survey for JP (§20): Ch5 draft checked against proposal v3,
+  Ch3/Ch4, firmware and app. Found: Ch3/Ch4 still on the Raspberry Pi design; Ch5 reps/targets
+  differ from the ethics protocol (12 reps, 1,800 trials, ≥ 85 %, ≤ 15 %); SO1 low-pass not met by
+  the deployed glove (DLPF 44 Hz, RC 159–318 Hz, no EMA); unconfirmed POCO X6 Pro. Wrote a survey +
+  draft of the Ch5 intro, Table 5.1, §5.1, §5.2 in `D:\College\Thesis\Claude outputs\`. No team
+  docx, firmware or test plan changed.
+- 2026-12-02 — 9-class FE models with I and J (§21; JP: "i is SO9, j is SO8"): zip had 15
+  checkpoints (5 identical old + 10 new `aug60`/`raw`); classes already named `I`/`J`. Exported to the
+  app (orders 1-10; old 7-class FE dropped; old v3 four kept), goldens regenerated, Kotlin tests updated
+  (core 115, app 119 pass), I/J get no gloss word, bars 17 dp for > 7 classes, picker "(robust)" fix,
+  new `models/eval_conditions.py` for per-condition I/J confusion matrices (needs Andrei's dataset).
+  Finding: vision-only is already 99 % on held-out windows, so "vision can't tell I from J" is not
+  supported by the training history; untested per class. APK `AISL-A_app_2026-12-02.apk`. Not committed.
+- 2026-12-02 — Released `app-2026-12-02` (9-class models with I and J, §21). Still not run on a
+  phone; §19.2 findings still open; I-vs-J evidence still needs Andrei's dataset.

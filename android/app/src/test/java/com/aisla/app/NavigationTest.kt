@@ -174,7 +174,7 @@ class NavigationTest {
     fun inferenceLeavesOnBackEvenDuringATakeOrACalibration() {
         val a = start(InferenceActivity::class.java).get()
         a.testSensors = InferenceActivity.TestSensors(camRunning = true, handVisible = true, gloveLive = true, calValid = true)
-        a.selectModel(a.models.first { it.id == "multimodal_fe_moddrop" })
+        a.selectModel(a.models.first { it.id == "multimodal_fe_aug60_moddrop" })
         a.findViewById<View>(R.id.modeTake).performClick()
         idle()
         assertEquals("Start take", text(a, R.id.btnAction))
@@ -221,7 +221,7 @@ class NavigationTest {
     @Test
     fun inferenceSurvivesRecreateAndKeepsTheModel() {
         val c = start(InferenceActivity::class.java)
-        c.get().selectModel(c.get().models.first { it.id == "unimodal_glove_fe" })
+        c.get().selectModel(c.get().models.first { it.id == "unimodal_glove_fe_aug60" })
         idle()
         c.get().findViewById<View>(R.id.modeTake).performClick()
         idle()
@@ -231,7 +231,7 @@ class NavigationTest {
         assertFalse(a.isFinishing)
         assertEquals("Test a model", text(a, R.id.appTitle))
         assertEquals("Glove only", text(a, R.id.modelTitle))
-        assertEquals(9, a.models.size)
+        assertEquals(14, a.models.size)   // 10 FE models (9 signs, 2026-12-02) + 4 old
         assertTrue(text(a, R.id.btnAction).isNotEmpty())
         assertEquals(1, UiTestKit.tickerCount(a))
         // the chips are filled in again
@@ -325,7 +325,7 @@ class NavigationTest {
         assertNull("a calibration survived leaving the screen", getPrivate(a, "cal"))
         // still alive: the chips follow the sensors again
         a.testSensors = InferenceActivity.TestSensors(camRunning = true, handVisible = true, gloveLive = true, calValid = true)
-        a.selectModel(a.models.first { it.id == "multimodal_fe_moddrop" })
+        a.selectModel(a.models.first { it.id == "multimodal_fe_aug60_moddrop" })
         idle()
         assertTrue(a.findViewById<View>(R.id.chipCal).findViewById<TextView>(R.id.chipStatus).text.startsWith("done"))
     }

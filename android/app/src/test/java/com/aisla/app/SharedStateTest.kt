@@ -72,7 +72,7 @@ class SharedStateTest {
         idle(150)
     }
 
-    private fun inference(modelId: String = "multimodal_fe_no_drop"): InferenceActivity {
+    private fun inference(modelId: String = "multimodal_fe_aug60_no_drop"): InferenceActivity {
         val a = launch(InferenceActivity::class.java)
         a.selectModel(a.models.first { it.id == modelId })
         idle()
@@ -140,7 +140,7 @@ class SharedStateTest {
         UiTestKit.shot(inf, "ut_inf_calibrated_from_sensor_check")
 
         // screens opened afterwards see it too
-        assertEquals("done · tap to redo", chip(inference("unimodal_glove_fe"), R.id.chipCal))
+        assertEquals("done · tap to redo", chip(inference("unimodal_glove_fe_aug60"), R.id.chipCal))
         assertEquals("done", chip(launch(MainActivity::class.java), R.id.chipCal))
         // Home says "calibrated" only while the glove is connected
         val home = launch(HomeActivity::class.java)

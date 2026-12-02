@@ -20,6 +20,13 @@ object SignGloss {
         "L" to "HOME",
     )
 
+    /**
+     * Classes that deliberately have NO gloss word (2026-12-02): the letters I and J were added
+     * only to show that the IMU is needed (J = I's handshape plus a traced movement), they are not
+     * vocabulary. The screen shows the letter itself and does not add it to the sentence.
+     */
+    val NO_WORD: Set<String> = setOf("I", "J")
+
     /** Gloss word for a sign model class, or null if the class has no word. */
     fun word(signClass: String): String? = MAP[signClass]
 
