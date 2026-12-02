@@ -106,7 +106,7 @@ class InferenceScreenTest {
             "glove only, calibrated" to InferenceActivity.TestSensors(camRunning = false, handVisible = false, gloveLive = true, calValid = true),
             "everything" to InferenceActivity.TestSensors(camRunning = true, handVisible = true, gloveLive = true, calValid = true),
         )
-        for (id in listOf("multimodal_fe_moddrop", "multimodal_fe_no_drop", "unimodal_vision_fe", "unimodal_glove_fe", "unimodal_glove_raw")) {
+        for (id in listOf("multimodal_fe_aug60_moddrop", "multimodal_fe_aug60_no_drop", "unimodal_vision_fe_aug60", "unimodal_glove_fe_aug60", "unimodal_glove_raw")) {
             for ((name, ts) in sensors) {
                 a.testSensors = ts
                 pick(a, id)
@@ -158,22 +158,25 @@ class InferenceScreenTest {
         val a = launch()
         assertEquals(
             listOf(
-                "multimodal_fe_moddrop", "dualbranch_fe_moddrop", "multimodal_fe_no_drop", "unimodal_vision_fe", "unimodal_glove_fe",
+                "multimodal_fe_aug60_moddrop", "dualbranch_fe_aug60_moddrop", "multimodal_fe_aug60_no_drop", "unimodal_vision_fe_aug60", "unimodal_glove_fe_aug60",
+                "multimodal_fe_raw_moddrop", "dualbranch_fe_raw_moddrop", "multimodal_fe_raw_no_drop", "unimodal_vision_fe_raw", "unimodal_glove_fe_raw",
                 "multimodal_raw", "multimodal_augmented_60reps", "unimodal_vision_raw", "unimodal_glove_raw",
             ),
             a.models.map { it.id },
         )
         assertEquals("Fused (robust)", text(a, R.id.modelTitle))        // first in the list by default
-        assertEquals("Camera + glove, keeps working with one · 7 signs", text(a, R.id.modelSubtitle))
-        assertEquals(listOf(true, true, false, false, false, false, false, false, false), a.models.map { it.robust })
-        for (m in a.models.drop(5)) assertTrue(m.title, m.title.startsWith("Old "))
-        for (m in a.models.take(5)) assertFalse(m.title, m.title.startsWith("Old "))
+        assertEquals("Camera + glove, keeps working with one · 9 signs", text(a, R.id.modelSubtitle))
+        assertEquals(listOf(true, true, false, false, false).let { it + it } + List(4) { false }, a.models.map { it.robust })
+        for (m in a.models.drop(10)) assertTrue(m.title, m.title.startsWith("Old "))
+        for (m in a.models.take(10)) assertFalse(m.title, m.title.startsWith("Old "))
+        for (m in a.models.drop(5).take(5)) assertTrue(m.title, m.title.endsWith("· no augmentation"))
+        for (m in a.models.take(10)) assertEquals(m.id, listOf("B", "E", "F", "I", "J", "L", "R", "U", "i-love-you"), m.classes)
 
-        // the picker lists all nine; choosing one switches the model
+        // the picker lists all fourteen; choosing one switches the model
         a.findViewById<View>(R.id.modelCard).performClick()
         idle()
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
-        assertEquals(9, dialog.listView.adapter.count)
+        assertEquals(14, dialog.listView.adapter.count)
         dialog.window!!.decorView.let { v ->
             val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             v.draw(Canvas(bmp))
@@ -190,6 +193,7 @@ class InferenceScreenTest {
             assertFalse(robust.findViewById<TextView>(R.id.itemTitle).text.toString().contains("(robust)"))
         }
         assertEquals("Fused", dialog.listView.adapter.getView(0, null, dialog.listView).findViewById<TextView>(R.id.itemTitle).text.toString())
+        assertEquals("Fused · no augmentation", dialog.listView.adapter.getView(5, null, dialog.listView).findViewById<TextView>(R.id.itemTitle).text.toString())
         dialog.listView.performItemClick(row, 4, 4L)
         idle()
         assertEquals("Glove only", text(a, R.id.modelTitle))
@@ -203,7 +207,7 @@ class InferenceScreenTest {
     fun multimodalNeedsCameraGloveAndCalibration() {
         grant(*bt)   // camera permission left out: MediaPipe cannot load on the JVM anyway
         val a = launch()
-        for (id in listOf("multimodal_fe_no_drop", "multimodal_raw")) {     // both inputs required
+        for (id in listOf("multimodal_fe_aug60_no_drop", "multimodal_raw")) {     // both inputs required
             pick(a, id)
             assertTrue(text(a, R.id.chipCamera), text(a, R.id.chipCamera).endsWith("no permission"))
             assertFalse(text(a, R.id.chipGlove).contains("not used"))
@@ -222,7 +226,7 @@ class InferenceScreenTest {
     fun visionModelDoesNotAskForTheGlove() {
         grant(Manifest.permission.CAMERA)          // no Bluetooth permission at all
         val a = launch()
-        for ((id, title) in listOf("unimodal_vision_raw" to "Old vision only (Nov 16)", "unimodal_vision_fe" to "Vision only")) {
+        for ((id, title) in listOf("unimodal_vision_raw" to "Old vision only (Nov 16)", "unimodal_vision_fe_aug60" to "Vision only")) {
             pick(a, id)
             assertEquals(title, text(a, R.id.modelTitle))
             assertTrue(text(a, R.id.chipGlove), text(a, R.id.chipGlove).endsWith("not used"))
@@ -259,7 +263,7 @@ class InferenceScreenTest {
         shot(a, "03_glove_only_waiting_for_glove")
 
         // the new glove model has the camera OFF: no "Also use the camera" switch
-        pick(a, "unimodal_glove_fe")
+        pick(a, "unimodal_glove_fe_aug60")
         assertEquals("Glove only", text(a, R.id.modelTitle))
         assertTrue(text(a, R.id.chipCamera), text(a, R.id.chipCamera).endsWith("off · not used"))
         assertFalse(visible(a, R.id.infOverlay))
@@ -276,7 +280,7 @@ class InferenceScreenTest {
         assertFalse(visible(a, R.id.switchCamera))
 
         // a robust model has the camera optional too, but it always wants it: no switch either
-        pick(a, "multimodal_fe_moddrop")
+        pick(a, "multimodal_fe_aug60_moddrop")
         assertFalse(visible(a, R.id.switchCamera))
     }
 
@@ -285,11 +289,11 @@ class InferenceScreenTest {
         val a = launch()
         pick(a, "unimodal_vision_raw")
         assertEquals("Allow camera", text(a, R.id.btnAction))
-        pick(a, "unimodal_vision_fe")
+        pick(a, "unimodal_vision_fe_aug60")
         assertEquals("Allow camera", text(a, R.id.btnAction))
         pick(a, "unimodal_glove_raw")
         assertEquals("Allow Bluetooth", text(a, R.id.btnAction))
-        pick(a, "unimodal_glove_fe")
+        pick(a, "unimodal_glove_fe_aug60")
         assertEquals("Allow Bluetooth", text(a, R.id.btnAction))
         pick(a, "multimodal_augmented_60reps")
         assertEquals("Allow camera", text(a, R.id.btnAction))
@@ -385,8 +389,8 @@ class InferenceScreenTest {
         shot(a, "08_result_no_hand")
 
         // both required, the glove is missing -> the glove is named
-        pick(a, "multimodal_fe_no_drop")
-        val both = a.models.first { it.id == "multimodal_fe_no_drop" }
+        pick(a, "multimodal_fe_aug60_no_drop")
+        val both = a.models.first { it.id == "multimodal_fe_aug60_no_drop" }
         a.showOutcome(InferenceActivity.Outcome(result(null, SignDecision.Used.NONE, 1.0, 0.0, 0, 3), 1.0, both, true, true, true))
         assertEquals("–", text(a, R.id.resultLabel))
         assertTrue(text(a, R.id.resultHint), text(a, R.id.resultHint).startsWith("No calibrated glove data"))
@@ -396,7 +400,7 @@ class InferenceScreenTest {
     @Test
     fun robustModelRunsWithOneInput() {
         val a = launch()                           // no permission at all: nothing real is started
-        pick(a, "multimodal_fe_moddrop")
+        pick(a, "multimodal_fe_aug60_moddrop")
         a.findViewById<View>(R.id.modeTake).performClick()
         idle()
 
@@ -436,7 +440,7 @@ class InferenceScreenTest {
 
         // the same sensors do not unblock a model that requires both
         a.testSensors = InferenceActivity.TestSensors(camRunning = true, handVisible = true, gloveLive = false, calValid = false)
-        pick(a, "multimodal_fe_no_drop")
+        pick(a, "multimodal_fe_aug60_no_drop")
         assertFalse(text(a, R.id.btnAction), text(a, R.id.btnAction) == "Start take")
         assertFalse(text(a, R.id.banner), text(a, R.id.banner).startsWith("Press Start take"))
     }
@@ -445,7 +449,7 @@ class InferenceScreenTest {
     @Test
     fun robustModelWithNothingIsBlockedWithAClearMessage() {
         val a = launch()                           // no permission, no camera, no glove
-        pick(a, "multimodal_fe_moddrop")
+        pick(a, "multimodal_fe_aug60_moddrop")
         var banner = text(a, R.id.banner)
         assertTrue(banner, banner.startsWith("No camera and no glove data yet"))
         assertTrue(banner, banner.contains("camera: no permission") && banner.contains("glove: no permission"))
@@ -466,8 +470,8 @@ class InferenceScreenTest {
     @Test
     fun resultCardSaysWhatTheAnswerIsBasedOn() {
         val a = launch()
-        pick(a, "multimodal_fe_moddrop")
-        val m = a.models.first { it.id == "multimodal_fe_moddrop" }
+        pick(a, "multimodal_fe_aug60_moddrop")
+        val m = a.models.first { it.id == "multimodal_fe_aug60_moddrop" }
         val f = m.classes.indexOf("F")
 
         fun show(res: SignDecision.Result, fromTake: Boolean = true, model: SignModel = m, usedGlove: Boolean = true) {
@@ -524,8 +528,8 @@ class InferenceScreenTest {
         shot(a, "13_based_on_none")
 
         // a model with one input: nothing was lost
-        pick(a, "unimodal_vision_fe")
-        val v = a.models.first { it.id == "unimodal_vision_fe" }
+        pick(a, "unimodal_vision_fe_aug60")
+        val v = a.models.first { it.id == "unimodal_vision_fe_aug60" }
         assertEquals("none", a.findViewById<View>(R.id.resultBasis).tag)         // a new model clears the banner
         show(result(fakePred(v, f, 0.9), SignDecision.Used.CAMERA, 1.0, 0.0), fromTake = false, model = v, usedGlove = false)
         assertEquals("Based on: camera", text(a, R.id.resultBasis))
@@ -583,9 +587,9 @@ class InferenceScreenTest {
 
         // a tap on the switch reaches SignDecision
         val x = goldenInputs().getValue("phone_take_home_glove_calibrated")
-        val vision = a.models.first { it.id == "unimodal_vision_fe" }
-        val gloveOnly = a.models.first { it.id == "unimodal_glove_fe" }
-        val fused = a.models.first { it.id == "multimodal_fe_moddrop" }
+        val vision = a.models.first { it.id == "unimodal_vision_fe_aug60" }
+        val gloveOnly = a.models.first { it.id == "unimodal_glove_fe_aug60" }
+        val fused = a.models.first { it.id == "multimodal_fe_aug60_moddrop" }
         a.findViewById<View>(R.id.switchBlockCamera).performClick()
         idle(50)
         assertTrue(a.blockCameraOn)
@@ -641,7 +645,7 @@ class InferenceScreenTest {
         val a = launch()
         assertEquals(Configuration.UI_MODE_NIGHT_YES, a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
         assertEquals(0xFF0F1115.toInt(), ContextCompat.getColor(a, R.color.app_bg))
-        val fused = a.models.first { it.id == "multimodal_fe_moddrop" }
+        val fused = a.models.first { it.id == "multimodal_fe_aug60_moddrop" }
         val f = fused.classes.indexOf("F")
         shot(a, "20_dark_blocked_no_permission")
 
@@ -710,7 +714,7 @@ class InferenceScreenTest {
         val glv = a.findViewById<SwitchCompat>(R.id.switchBlockGlove)
         a.findViewById<View>(R.id.btnTestTools).performClick()     // open the Test tools card
         idle(50)
-        for (id in listOf("multimodal_fe_moddrop", "unimodal_vision_fe", "unimodal_glove_fe", "unimodal_glove_raw")) {
+        for (id in listOf("multimodal_fe_aug60_moddrop", "unimodal_vision_fe_aug60", "unimodal_glove_fe_aug60", "unimodal_glove_raw")) {
             pick(a, id)
             assertTrue("$id: Block camera", shown(a, R.id.switchBlockCamera))
             assertTrue("$id: Block glove", shown(a, R.id.switchBlockGlove))
@@ -722,9 +726,9 @@ class InferenceScreenTest {
         assertFalse(visible(a, R.id.resultBlock))
 
         val x = goldenInputs().getValue("phone_take_home_glove_calibrated")
-        val fused = a.models.first { it.id == "multimodal_fe_moddrop" }
-        val vision = a.models.first { it.id == "unimodal_vision_fe" }
-        val gloveOnly = a.models.first { it.id == "unimodal_glove_fe" }
+        val fused = a.models.first { it.id == "multimodal_fe_aug60_moddrop" }
+        val vision = a.models.first { it.id == "unimodal_vision_fe_aug60" }
+        val gloveOnly = a.models.first { it.id == "unimodal_glove_fe_aug60" }
 
         cam.isChecked = true
         idle(50)
@@ -736,7 +740,7 @@ class InferenceScreenTest {
         assertTrue("${noCam.used}", noCam.used == SignDecision.Used.GLOVE || noCam.used == SignDecision.Used.NONE)
         val visionBlocked = a.decide(vision, x, live = false)
         assertEquals(null, visionBlocked.pred)
-        pick(a, "unimodal_vision_fe")
+        pick(a, "unimodal_vision_fe_aug60")
         a.showOutcome(InferenceActivity.Outcome(visionBlocked, 1.0, vision, usedCam = true, usedGlove = false, fromTake = true,
             blockCam = true))
         assertTrue(text(a, R.id.resultHint), text(a, R.id.resultHint).startsWith("Block camera is on"))
@@ -854,7 +858,7 @@ class InferenceScreenTest {
         val b = launch()
         assertTrue(b.findViewById<View>(R.id.modeCompare).isSelected)
         assertTrue(visible(b, R.id.compareBox))
-        pick(b, "multimodal_fe_moddrop")
+        pick(b, "multimodal_fe_aug60_moddrop")
         assertTrue(b.findViewById<View>(R.id.modeTake).isSelected)
         assertFalse(visible(b, R.id.compareBox))
         assertTrue(visible(b, R.id.bars))
@@ -869,7 +873,7 @@ class InferenceScreenTest {
         val scroll = a.findViewById<android.widget.ScrollView>(R.id.infRoot)
         val content = a.findViewById<View>(R.id.infContent)
         val density = a.resources.displayMetrics.density
-        for (id in listOf("unimodal_glove_raw", "multimodal_raw", "unimodal_vision_raw", "multimodal_fe_moddrop", "unimodal_glove_fe")) {
+        for (id in listOf("unimodal_glove_raw", "multimodal_raw", "unimodal_vision_raw", "multimodal_fe_aug60_moddrop", "unimodal_glove_fe_aug60")) {
             pick(a, id)
             assertEquals("$id scrolls", scroll.height - scroll.paddingTop - scroll.paddingBottom, content.height)
             assertTrue("$id picture area", a.findViewById<View>(R.id.stage).height >= 250 * density)
@@ -891,7 +895,7 @@ class InferenceScreenTest {
         val a = launch()
         val scroll = a.findViewById<android.widget.ScrollView>(R.id.infRoot)
         val content = a.findViewById<View>(R.id.infContent)
-        for (id in listOf("unimodal_glove_raw", "multimodal_raw", "multimodal_fe_moddrop")) {
+        for (id in listOf("unimodal_glove_raw", "multimodal_raw", "multimodal_fe_aug60_moddrop")) {
             pick(a, id)
             val stage = a.findViewById<View>(R.id.stage)
             val action = a.findViewById<View>(R.id.btnAction)

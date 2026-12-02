@@ -81,9 +81,9 @@ class InferenceActivity : AppCompatActivity() {
         private const val PREFS = "inference"
 
         // the three models of the Compare mode (ids in shared/models)
-        const val CMP_VISION = "unimodal_vision_fe"
-        const val CMP_GLOVE = "unimodal_glove_fe"
-        const val CMP_FUSED = "multimodal_fe_moddrop"
+        const val CMP_VISION = "unimodal_vision_fe_aug60"
+        const val CMP_GLOVE = "unimodal_glove_fe_aug60"
+        const val CMP_FUSED = "multimodal_fe_aug60_moddrop"
 
         /**
          * On "CAL" the glove firmware stops streaming while it zeroes itself: 50 samples x 10 ms
@@ -474,7 +474,7 @@ class InferenceActivity : AppCompatActivity() {
                 val m = models[position]
                 v.findViewById<RadioButton>(R.id.itemRadio).isChecked = m === model
                 // a robust model carries the "Robust" tag instead of the word in its title
-                v.findViewById<TextView>(R.id.itemTitle).text = if (m.robust) m.title.removeSuffix(" (robust)") else m.title
+                v.findViewById<TextView>(R.id.itemTitle).text = if (m.robust) m.title.replace(" (robust)", "") else m.title
                 v.findViewById<View>(R.id.itemTag).visibility = if (m.robust) View.VISIBLE else View.GONE
                 v.findViewById<TextView>(R.id.itemSubtitle).text =
                     if (m.note.isEmpty()) m.subtitle else "${m.subtitle}\n${m.note}"

@@ -18,7 +18,9 @@ class ProbBarsView @JvmOverloads constructor(context: Context, attrs: AttributeS
     private var confident = true
 
     private val dp = resources.displayMetrics.density
-    private val rowH = 20f * dp           // 7 signs = 140dp (InferenceScreenTest.fitsASmallPhone)
+    // 7 signs = 140dp (InferenceScreenTest.fitsASmallPhone). More than 7 (the 9-class models of
+    // 2026-12-02: + I, J) get 17dp rows, so 9 rows = 153dp and the camera picture keeps its size.
+    private val rowH get() = (if (labels.size > 7) 17f else 20f) * dp
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = resources.getDimension(R.dimen.app_text_body) }
     private val bar = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()

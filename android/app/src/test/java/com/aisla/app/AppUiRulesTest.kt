@@ -195,10 +195,10 @@ class AppUiRulesTest(private val screen: String, private val config: String, pri
         a.setToolsOpen(false)
 
         a.testSensors = InferenceActivity.TestSensors(camRunning = true, handVisible = true, gloveLive = true, calValid = true)
-        pick("multimodal_fe_moddrop")
+        pick("multimodal_fe_aug60_moddrop")
         look(a, "ready")
 
-        val m = a.models.first { it.id == "multimodal_fe_moddrop" }
+        val m = a.models.first { it.id == "multimodal_fe_aug60_moddrop" }
         a.showOutcome(InferenceActivity.Outcome(
             SignDecision.Result(fakePred(m, 2, 0.93), SignDecision.Used.BOTH, 1.0, 1.0, 1, 1), 3.2, m,
             usedCam = true, usedGlove = true, fromTake = false))
@@ -218,7 +218,7 @@ class AppUiRulesTest(private val screen: String, private val config: String, pri
         a.findViewById<View>(R.id.modeCompare).performClick()
         idle()
         look(a, "compare_not_calibrated")
-        val ids = listOf("unimodal_vision_fe", "unimodal_glove_fe", "multimodal_fe_moddrop")
+        val ids = listOf("unimodal_vision_fe_aug60", "unimodal_glove_fe_aug60", "multimodal_fe_aug60_moddrop")
         val ms = ids.mapNotNull { id -> a.models.firstOrNull { it.id == id } }
         if (ms.size == 3) {
             val rows = listOf(

@@ -187,48 +187,63 @@ def zero_cols(spec):
 # arch), so everything below except the app texts and camera/glove needs is READ from the file.
 # Feature maths: models/fe_v4.py (reference) = android/core FeatureV4.kt.
 # ---------------------------------------------------------------------------------------------
-FE_CKPT_DIR = os.path.join(CKPT_DIR, "fe_2026-11-30")
+# 2026-12-02: the 9-class set (B, E, F, I, J, L, R, U, i-love-you) from Andrei's Drive zip
+# THESIS_MODELS_FE-20261202T041959Z. I and J are the same handshape (pinky up); J adds a traced
+# movement (JP 2026-12-02: "we're adding i and j so we can show that we need the imu"). The class
+# strings in the checkpoints are already "I" and "J" (JP called them SO9 / SO8), so no renaming.
+# Two training variants, both exported: "aug60" (augmentation x4, 60 epochs) = the app's default
+# five, and "raw" (no augmentation, 100 epochs). The 7-class set of 2026-11-30 stays in
+# checkpoints/fe_2026-11-30/ but is no longer exported (the 9-class set covers its 7 signs).
+FE_CKPT_DIR = os.path.join(CKPT_DIR, "fe_2026-12-02")
 FE_TAKE_LEN = 120          # steps of the 4 s take the features are computed over (30 Hz x 4 s)
+
+
+def _fe_set(tag, first_order, suffix, note_extra):
+    """The five models of one training variant (tag 'aug60' or 'raw')."""
+    o = first_order
+    return [
+        {
+            "id": f"multimodal_fe_{tag}_moddrop", "order": str(o),
+            "title": "Fused (robust)" + suffix,
+            "subtitle": "Camera + glove, keeps working with one",
+            "note": "Trained with modality dropout: 60 % both, 30 % camera removed, 10 % glove removed. " + note_extra,
+            "modality": "multimodal", "camera": "optional", "glove": "optional", "zero_cols": "",
+        },
+        {
+            "id": f"dualbranch_fe_{tag}_moddrop", "order": str(o + 1),
+            "title": "Fused, dual branch (robust)" + suffix,
+            "subtitle": "Camera + glove, keeps working with one",
+            "note": "Separate camera and glove encoders, same modality-dropout training. " + note_extra,
+            "modality": "multimodal", "camera": "optional", "glove": "optional", "zero_cols": "",
+        },
+        {
+            "id": f"multimodal_fe_{tag}_no_drop", "order": str(o + 2),
+            "title": "Fused (no dropout training)" + suffix,
+            "subtitle": "Camera + glove, needs both",
+            "note": "Same inputs, never trained with a sensor missing. " + note_extra,
+            "modality": "multimodal", "camera": "required", "glove": "required", "zero_cols": "",
+        },
+        {
+            "id": f"unimodal_vision_fe_{tag}", "order": str(o + 3),
+            "title": "Vision only" + suffix,
+            "subtitle": "Camera only, no glove",
+            "note": "Glove columns are switched off. " + note_extra,
+            "modality": "vision", "camera": "required", "glove": "off", "zero_cols": "glove",
+        },
+        {
+            "id": f"unimodal_glove_fe_{tag}", "order": str(o + 4),
+            "title": "Glove only" + suffix,
+            "subtitle": "Glove only, no camera",
+            "note": "Camera columns are switched off. " + note_extra,
+            "modality": "glove", "camera": "off", "glove": "required", "zero_cols": "vision",
+        },
+    ]
+
 
 # camera/glove "optional" on a fused model = trained with modality dropout: the app may zero a
 # lost sensor's whole group (features + valid flag), exactly as training did. At least one is needed.
-FE_MODELS = [
-    {
-        "id": "multimodal_fe_moddrop", "order": "1",
-        "title": "Fused (robust)",
-        "subtitle": "Camera + glove, keeps working with one",
-        "note": "Trained with modality dropout: 60 % both, 30 % camera removed, 10 % glove removed.",
-        "modality": "multimodal", "camera": "optional", "glove": "optional", "zero_cols": "",
-    },
-    {
-        "id": "dualbranch_fe_moddrop", "order": "2",
-        "title": "Fused, dual branch (robust)",
-        "subtitle": "Camera + glove, keeps working with one",
-        "note": "Separate camera and glove encoders, same modality-dropout training.",
-        "modality": "multimodal", "camera": "optional", "glove": "optional", "zero_cols": "",
-    },
-    {
-        "id": "multimodal_fe_no_drop", "order": "3",
-        "title": "Fused (no dropout training)",
-        "subtitle": "Camera + glove, needs both",
-        "note": "Same inputs, never trained with a sensor missing.",
-        "modality": "multimodal", "camera": "required", "glove": "required", "zero_cols": "",
-    },
-    {
-        "id": "unimodal_vision_fe", "order": "4",
-        "title": "Vision only",
-        "subtitle": "Camera only, no glove",
-        "note": "Glove columns are switched off.",
-        "modality": "vision", "camera": "required", "glove": "off", "zero_cols": "glove",
-    },
-    {
-        "id": "unimodal_glove_fe", "order": "5",
-        "title": "Glove only",
-        "subtitle": "Glove only, no camera",
-        "note": "Camera columns are switched off.",
-        "modality": "glove", "camera": "off", "glove": "required", "zero_cols": "vision",
-    },
-]
+FE_MODELS = (_fe_set("aug60", 1, "", "Training data augmented x4, 60 epochs.")
+             + _fe_set("raw", 6, " · no augmentation", "No training augmentation, 100 epochs."))
 
 
 def _bn(name):
@@ -340,6 +355,11 @@ def export_fe(m):
     hist = ck["history"]
     header["epochs"] = str(len(hist["val_acc"]))
     header["val_acc_last"] = repr(float(hist["val_acc"][-1]))
+    header["val_acc_best"] = repr(float(max(hist["val_acc"])))
+    if "aug_factor" in ck:
+        header["aug_factor"] = str(int(ck["aug_factor"]))
+    if "I" in classes and "J" in classes:   # traceability of JP's names (2026-12-02)
+        header["class_note"] = "I = JP's SO9, J = JP's SO8; class strings unchanged from the checkpoint"
     all_tensors = [("scaler_mean", (n_in,)), ("scaler_std", (n_in,))] + model_tensors
     header["tensors"] = ",".join(f"{n}:{'x'.join(str(d) for d in shape)}" for n, shape in all_tensors)
 

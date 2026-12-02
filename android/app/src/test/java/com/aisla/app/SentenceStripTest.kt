@@ -45,8 +45,10 @@ class SentenceStripTest {
         val classes = File(goldenDir, "../models").listFiles { f -> f.name.endsWith(".aislm") }.orEmpty()
             .flatMap { SignModel.parse(it.readBytes()).classes }.toSet()
         assertTrue("no sign models found", classes.isNotEmpty())
+        assertTrue("I and J are in the models", classes.containsAll(SignGloss.NO_WORD))
         for (c in classes) {
             val w = SignGloss.word(c)
+            if (c in SignGloss.NO_WORD) { assertEquals("$c must have no word", null, w); continue }
             assertTrue("$c has no word", w != null)
             assertTrue("$c -> $w is not a T5 word", w in T5Activity.VOCAB)
         }

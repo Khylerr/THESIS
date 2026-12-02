@@ -22,7 +22,10 @@ import java.nio.ByteOrder
 class SignModelV4Test {
     private val goldenDir = File(System.getProperty("golden.dir") ?: "../../shared/golden")
     private val modelDir = File(System.getProperty("models.dir") ?: "../../shared/models")
-    private val ids = listOf("multimodal_fe_moddrop", "dualbranch_fe_moddrop", "multimodal_fe_no_drop", "unimodal_vision_fe", "unimodal_glove_fe")
+    /** The 9-class set of 2026-12-02: "aug60" (app default, order 1-5) then "raw" (order 6-10). */
+    private val ids = listOf("aug60", "raw").flatMap { t ->
+        listOf("multimodal_fe_${t}_moddrop", "dualbranch_fe_${t}_moddrop", "multimodal_fe_${t}_no_drop", "unimodal_vision_fe_$t", "unimodal_glove_fe_$t")
+    }
     private val oldIds = listOf("multimodal_raw", "multimodal_augmented_60reps", "unimodal_vision_raw", "unimodal_glove_raw")
 
     private fun model(id: String): SignModel {
@@ -119,25 +122,28 @@ class SignModelV4Test {
             assertEquals(102, m.scalerMean!!.size)
             assertEquals(102, m.scalerStd!!.size)
             assertEquals(FeatureV4.COLUMNS.joinToString("|"), m.header["feature_cols"])
-            assertEquals(listOf("B", "E", "F", "L", "R", "U", "i-love-you"), m.classes)
-            assertEquals(m.id, if (m.id == "dualbranch_fe_moddrop") "dual_branch" else "cnn_bilstm", m.arch)
+            // I and J (JP 2026-12-02: I = his SO9, J = his SO8) are named so in the checkpoints already
+            assertEquals(listOf("B", "E", "F", "I", "J", "L", "R", "U", "i-love-you"), m.classes)
+            assertEquals(m.id, if (m.id.startsWith("dualbranch_")) "dual_branch" else "cnn_bilstm", m.arch)
             assertEquals(m.id, m.id.endsWith("_moddrop"), m.robust)
-            // the scaler is the same in all five
+            // the scaler is the same in all ten
             assertArrayEquals(all[0].scalerMean, m.scalerMean, 0f)
             assertArrayEquals(all[0].scalerStd, m.scalerStd, 0f)
         }
-        assertEquals(listOf(1, 2, 3, 4, 5), all.map { it.order })
+        assertEquals((1..10).toList(), all.map { it.order })
         val o = SignModel.Need.OPTIONAL
         val r = SignModel.Need.REQUIRED
         val off = SignModel.Need.OFF
-        assertEquals(listOf(o, o, r, r, off), all.map { it.camera })
-        assertEquals(listOf(o, o, r, off, r), all.map { it.glove })
+        assertEquals(listOf(o, o, r, r, off).let { it + it }, all.map { it.camera })
+        assertEquals(listOf(o, o, r, off, r).let { it + it }, all.map { it.glove })
         fun zeroCols(m: SignModel) = m.zeroCols.indices.filter { m.zeroCols[it] }
-        assertEquals(emptyList<Int>(), zeroCols(all[0]))
-        assertEquals(emptyList<Int>(), zeroCols(all[1]))
-        assertEquals(emptyList<Int>(), zeroCols(all[2]))
-        assertEquals((63..101).toList(), zeroCols(all[3]))
-        assertEquals((0..62).toList(), zeroCols(all[4]))
+        for (k in listOf(0, 5)) {
+            assertEquals(emptyList<Int>(), zeroCols(all[k]))
+            assertEquals(emptyList<Int>(), zeroCols(all[k + 1]))
+            assertEquals(emptyList<Int>(), zeroCols(all[k + 2]))
+            assertEquals((63..101).toList(), zeroCols(all[k + 3]))
+            assertEquals((0..62).toList(), zeroCols(all[k + 4]))
+        }
 
         // the old models are v3 and say so
         for (id in oldIds) {
@@ -157,7 +163,7 @@ class SignModelV4Test {
 
     @Test
     fun unknownPipelineArchAndColumnsAreRejected() {
-        val bytes = File(modelDir, "dualbranch_fe_moddrop.aislm").readBytes()
+        val bytes = File(modelDir, "dualbranch_fe_aug60_moddrop.aislm").readBytes()
         fun patched(from: String, to: String): ByteArray {
             assertEquals(from.length, to.length)   // the header length field stays right
             val s = String(bytes, Charsets.ISO_8859_1)
@@ -261,7 +267,7 @@ class SignModelV4Test {
     // ------------------------------------------------------------------ (b) forward pass
     @Test
     fun forwardPassMatchesPyTorch() {
-        assertEquals(7, shape.classes)
+        assertEquals(9, shape.classes)   // B E F I J L R U i-love-you (2026-12-02)
         var worstAll = 0.0
         for (id in ids) {
             val m = model(id)
@@ -309,7 +315,7 @@ class SignModelV4Test {
         val i = bothPresentCase()
         println("SignDecision: case $i has both sensors in >= half of every window; case 0 window fractions: " +
             (0 until 13).joinToString(" ") { w -> "%.2f/%.2f".format(winFrac(0, w, FeatureV4.G_VALID), winFrac(0, w, FeatureV4.GLOVE_VALID)) })
-        for (id in listOf("multimodal_fe_moddrop", "dualbranch_fe_moddrop")) {
+        for (id in listOf("multimodal_fe_aug60_moddrop", "dualbranch_fe_aug60_moddrop")) {
             val m = model(id)
             assertTrue(m.robust)
             val ref = refLogits(id)[i]
@@ -409,7 +415,7 @@ class SignModelV4Test {
         val gloveOk = (0 until 13).all { w -> winFrac(bothPresentCase(), w, FeatureV4.GLOVE_VALID) >= 0.5 }
         assertTrue(gloveOk)
         fun handless(until: Int) = Array(120) { t -> src[t].copyOf().also { r -> if (t < until) for (c in 1 until 67) r[c] = 0.0 } }
-        val m = model("multimodal_fe_moddrop")
+        val m = model("multimodal_fe_aug60_moddrop")
         for ((until, expectUsed) in listOf(60 to null, 120 to SignDecision.Used.GLOVE)) {
             val x = handless(until)
             val fe = FeatureV4.scale(FeatureV4.engineer(x), m.scalerMean!!, m.scalerStd!!)
@@ -428,7 +434,7 @@ class SignModelV4Test {
             assertEquals(expectUsed ?: (if (camWindows >= 13 - camWindows) SignDecision.Used.BOTH else SignDecision.Used.GLOVE), r.used)
             if (until == 60) assertTrue("expected a mix, got $camWindows camera windows", camWindows in 1..12)
             // the model that needs the camera answers only where a hand was seen at all
-            val strict = SignDecision.decide(model("multimodal_fe_no_drop"), x, live = false)
+            val strict = SignDecision.decide(model("multimodal_fe_aug60_no_drop"), x, live = false)
             assertEquals(if (until == 60) 12 else 0, strict.windowsAnswered)   // window 0 = steps 0-59 has no hand
             assertEquals(if (until == 60) SignDecision.Used.BOTH else SignDecision.Used.NONE, strict.used)
         }
@@ -438,7 +444,7 @@ class SignModelV4Test {
     fun modelsThatNeedASensorDoNotAnswerWithoutIt() {
         val i = bothPresentCase()
         val x = inputs[i]
-        val noDrop = model("multimodal_fe_no_drop")
+        val noDrop = model("multimodal_fe_aug60_no_drop")
         assertFalse(noDrop.robust)
         assertEquals(SignDecision.Used.BOTH, SignDecision.decide(noDrop, x, live = false).used)
         for ((bc, bg) in listOf(true to false, false to true, true to true)) {
@@ -449,20 +455,20 @@ class SignModelV4Test {
             assertEquals(13, r.windowsTotal)
         }
 
-        val vision = model("unimodal_vision_fe")
+        val vision = model("unimodal_vision_fe_aug60")
         val v = SignDecision.decide(vision, x, live = false)
         assertEquals(SignDecision.Used.CAMERA, v.used)
-        assertLogits("vision", mean(refLogits("unimodal_vision_fe")[i][0]), v.pred!!.logits)
+        assertLogits("vision", mean(refLogits("unimodal_vision_fe_aug60")[i][0]), v.pred!!.logits)
         // blocking the glove changes nothing for a camera-only model; blocking the camera silences it
         val vNoGlove = SignDecision.decide(vision, x, live = false, blockGlove = true)
         assertEquals(SignDecision.Used.CAMERA, vNoGlove.used)
         assertArrayEquals(v.pred!!.logits, vNoGlove.pred!!.logits, 0.0)
         assertNull(SignDecision.decide(vision, x, live = false, blockCamera = true).pred)
 
-        val glove = model("unimodal_glove_fe")
+        val glove = model("unimodal_glove_fe_aug60")
         val g = SignDecision.decide(glove, x, live = true)
         assertEquals(SignDecision.Used.GLOVE, g.used)
-        assertLogits("glove live", refLogits("unimodal_glove_fe")[i][0][12], g.pred!!.logits)
+        assertLogits("glove live", refLogits("unimodal_glove_fe_aug60")[i][0][12], g.pred!!.logits)
         assertEquals(SignDecision.Used.GLOVE, SignDecision.decide(glove, x, live = false, blockCamera = true).used)
         assertNull(SignDecision.decide(glove, x, live = false, blockGlove = true).pred)
 
