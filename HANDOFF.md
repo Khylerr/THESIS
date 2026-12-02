@@ -2154,6 +2154,11 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
 - Commit on a branch, not `main`; don't push without asking JP.
 - **Update §5, §6 and the changelog below after any progress.**
 
+- **No AI attribution in git (JP, 2026-12-02: "can u stop putting claude as a contributor? can u
+  also remove it from the repo?").** Never add `Co-Authored-By: Claude/Codex/...` trailers,
+  "Generated with ..." lines or any AI credit to commits, PR descriptions, tags or release notes.
+  Commit as JP's configured git identity with a plain message.
+
 ## 12. Changelog
 
 - 2026-10-14 — Desktop recorder with BLE glove sync + live dashboard; pilot takes S01.
@@ -2571,3 +2576,12 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
   supported by the training history; untested per class. APK `AISL-A_app_2026-12-02.apk`. Not committed.
 - 2026-12-02 — Released `app-2026-12-02` (9-class models with I and J, §21). Still not run on a
   phone; §19.2 findings still open; I-vs-J evidence still needs Andrei's dataset.
+- 2026-12-02 — **History of `android-app` rewritten on JP's request** to remove the
+  `Co-Authored-By: Claude ...` trailer from 17 commit messages (messages only: every commit and
+  tag has the same tree as before, checked). Force-pushed; all commit ids after 2026-10-28 changed
+  (old tip `3e1b6d4a` -> `cddde34f`); the 8 release tags were moved to the rewritten commits, APKs
+  still attached; the line "Generated with Claude Code" removed from PR #1's description.
+  Commit ids quoted earlier in this file are the OLD ids. Old history is kept locally on JP's PC
+  as branch `backup/android-app-before-attribution-rewrite` (never push it). **Anyone with an old
+  clone of `android-app` must `git fetch` and `git reset --hard origin/android-app` (or re-clone)
+  before pushing, or the old commits come back.** New rule in §11: no AI attribution in git.
