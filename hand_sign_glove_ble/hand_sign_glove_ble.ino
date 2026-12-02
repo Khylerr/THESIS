@@ -38,6 +38,11 @@ const int FLEX_PINS[5] = {39, 34, 35, 32, 33};
 // ---------------- Timing ----------------
 const unsigned long FRAME_PERIOD_MS = 20;   // 50 Hz. (1000 = 1 per second for reading by eye)
 const bool PRINT_USB_LINES = true;          // human-readable line on USB Serial each sample
+// Test PT-01 (a): print "[TIMING] read_us:<n> notify_us:<n>" on USB Serial for every sample
+// (read = 5 flex ADC reads + MPU read; notify = BLE notify call). Off for normal use. For the
+// test set PRINT_USB_LINES = false and this = true, then save the Serial Monitor output and run
+// tests/tools/glove_stats.py --serial-log <file>. Does not change the BLE packet.
+const bool PRINT_TIMING_US = false;
 
 // ---------------- BLE ----------------
 #define DEVICE_NAME   "AISL_Glove"
@@ -253,6 +258,7 @@ void loop() {
   p.t_ms = millis();
   p.flags = (mpuOK ? 0x01 : 0) | (isCalibrated ? 0x02 : 0);
 
+  unsigned long tReadStart = micros();
   for (int i = 0; i < 5; i++) {
     int raw = analogRead(FLEX_PINS[i]);
     if (raw <= 5 || raw >= 4090) p.flags |= (1 << (2 + i));
@@ -274,9 +280,19 @@ void loop() {
   p.acc[0] = clamp16(ax * 100);  p.acc[1] = clamp16(ay * 100);  p.acc[2] = clamp16(az * 100);
   p.gyro[0] = clamp16(gx * 1000); p.gyro[1] = clamp16(gy * 1000); p.gyro[2] = clamp16(gz * 1000);
 
+  unsigned long readUs = micros() - tReadStart;
+
+  unsigned long tNotifyStart = micros();
   if (bleConnected) {
     dataChar->setValue((uint8_t*)&p, sizeof(p));
     dataChar->notify();
+  }
+  unsigned long notifyUs = micros() - tNotifyStart;
+
+  if (PRINT_TIMING_US) {
+    char tline[64];
+    snprintf(tline, sizeof(tline), "[TIMING] read_us:%lu notify_us:%lu", readUs, notifyUs);
+    Serial.println(tline);
   }
 
   if (PRINT_USB_LINES) {

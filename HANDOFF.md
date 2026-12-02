@@ -205,6 +205,7 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
   (survey + paste-ready intro, Table 5.1, §5.1, §5.2). **Applied the same day as Ch5 Draft v2**
   (§20.1): `Chapter5_Methodology_v2_2026-12-02_tracked.docx` (Word tracked changes, author
   field = the AI tool) and `..._clean.docx` in the same folder; the team's original in Downloads is untouched.
+  Figures 5.1 and 5.5 redrawn with the corrected numbers and swapped in (`Ch5_figures_v2\`).
 
 ## 6. Next steps (in order)
 
@@ -326,8 +327,8 @@ Xiaomi devices: Developer options → enable **Install via USB** or installs fai
 14. **Chapter 5 methodology (2026-12-02, §20, §20.1).** Draft v2 is applied as a tracked-changes
     docx: `D:\College\Thesis\Claude outputs\Chapter5_Methodology_v2_2026-12-02_tracked.docx`.
     Team: review/accept the changes in Word (or paste into the Google Doc), answer the
-    `[CONFIRM]`/`[DECIDE]` items left in the text (list in §20.1), redraw Figures 5.1 and 5.5
-    (images still say 20 reps / 3,000 raw / POCO X6 Pro), fill Appendix [X] (PRO2 test matrix), and
+    `[CONFIRM]`/`[DECIDE]` items left in the text (list in §20.1; Figures 5.1 and 5.5 are already
+    redrawn, Figure 5.7 still says 15-31 ms for v4), fill Appendix [X] (PRO2 test matrix), and
     update Ch3/Ch4 to the ESP32 + phone design. Decide the SO1 filter fix (2.2 µF + DLPF 21 Hz, or
     reword SO1).
 
@@ -2022,8 +2023,23 @@ flex sensor length, firmware used for the September bench proofs, "≤ 15 %" as 
 relative, reasons for the RPi → phone change (Ch4 must match), enclosure render revision (Fig 5.4),
 capacitor value and DLPF setting (circuit owner), Appendix [X] number.
 
-**Not fixable in text:** Figure 5.1 (image) still says "5 Adult Signers x 30 Signs x 20 Reps" and
-"3,000 Raw -> 9,000"; Figure 5.5 (image) labels the phone "POCO X6 Pro". Both need redrawing.
+**Figures 5.1 and 5.5 redrawn (JP: "Yes, redraw them", same day).** The originals were images
+("5 Adult Signers x 30 Signs x 20 Reps", "3,000 Raw -> 9,000", "POCO X6 Pro", glove "Verified",
+".aislm (15-31 ms)") with no source file anywhere. Redrawn in matplotlib in the same style
+(DejaVu Sans, same colours and layout, 2800 × 1494 px, same 6.5 × 3.47 in size in the doc):
+- 5.1: SO1 "Bench-Tested" + "Pending: Anti-Alias Filter Fix + Formal SO1 Tests"; SO2 adds
+  "Pending: ≥ 30 fps, Lux & Occlusion Runs" and "115 Core / 119 App" tests; SO4/SO6 infra says
+  "Logits within 5.8 × 10⁻⁶ of PyTorch" instead of 15–31 ms; SO3 "5 Certified Fluent Signers × 30
+  Signs × 12 Reps", "1,800 Trials → 9,000-Sample Target"; SO4/SO6 eval adds "Targets: ≥ 85 %
+  Accuracy, ≤ 15 % Drop, ≤ 350 ms"; SO5 eval "≥ 1,000 Pairs", "Up to 5 Evaluators".
+- 5.5: phone labelled "Evaluation Smartphone on Tripod"; FOV note "target ≥ 30 fps"; labels moved
+  so no dashed line runs through text. Geometry unchanged.
+- In the tracked docx the old picture is a tracked deletion and the new one a tracked insertion
+  (Word shows both; 27 pages with markup). The clean docx has only the new pictures.
+- PNGs + scripts: `D:\College\Thesis\Claude outputs\Ch5_figures_v2\` (`fig51.py`, `fig55.py`,
+  `figkit.py`, README with the regenerate command).
+- Still old: **Figure 5.7** (image) says ".aislm Kotlin Engine 15-31 ms / window on mobile" for the
+  v4 pipeline; that number is from the v3 models (v4 not timed on a phone).
 Pre-existing formatting kept as is: 29 runs use the font Nova Mono (monospace; from the Google Docs
 export), one Cardo and one Andika run, so some paragraphs look typewriter-style.
 
@@ -2645,9 +2661,18 @@ landmarks, F1–F5, acc, gyro). `MediaPipe/data/S01/S01_home_rep04.csv` has glov
   and §5.3–5.8 aligned with proposal v3; POCO X6 Pro removed. Accept-all = clean and reject-all =
   original checked. Figures 5.1 and 5.5 (images) still show old numbers / POCO; `[CONFIRM]`/`[DECIDE]`
   items left for the team. Original docx in Downloads untouched.
+- 2026-12-02 — Figures 5.1 and 5.5 redrawn (§20.1; JP: "Yes, redraw them"): matplotlib, same style,
+  corrected to 12 reps / 1,800 trials / certified signers / ≥ 1,000 pairs / bench-tested SO1 /
+  "Evaluation Smartphone". Swapped into both Ch5 v2 docx files (tracked swap in the tracked copy);
+  PNGs + scripts in `Claude outputs\Ch5_figures_v2\`. Re-rendered in Word and checked. Figure 5.7
+  still says 15-31 ms for v4.
 - 2026-12-02 — On JP's request the AI tool's name was removed from the repo's text files: reworded
   in `HANDOFF.md` and `AGENTS.md`; the per-tool instruction file in the repo root is no longer
   tracked (it stays on JP's PC, listed in `.git/info/exclude`, and only says "read `AGENTS.md`").
   Left on purpose because they must stay accurate: the real folder path of the manuscript drafts
   next to the repo and one document link. Not changed: the T5 vocabulary files (a vocabulary
   word of the model) and older commits' file contents.
+- 2026-12-02 — (testing-requirements session) JP: "Yes, commit + push". Committed `tests/` (test
+  plan, draft matrix docx, adviser's template, README, the six tools; `tests/tools/__pycache__/`
+  left out and deleted), the firmware `PRINT_TIMING_US` flag (off by default, not flashed) and
+  this file, then pushed `android-app`. Paulo can now get the tools from GitHub.
